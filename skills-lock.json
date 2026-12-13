@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "home-assistant-best-practices": {
+      "commit": "44adb82118b6d802cbc7e64aae15338821654276",
+      "computedHash": "0c1ef87fdda45038bb2335b76068812928d78dffa6be384f13816335f73d069e",
+      "skillPath": "skills/home-assistant-best-practices/SKILL.md",
+      "source": "homeassistant-ai/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

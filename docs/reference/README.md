@@ -1,0 +1,1 @@
+Read-only upstream reference material for design and schema verification. Do not edit, import, or ship files from this directory.

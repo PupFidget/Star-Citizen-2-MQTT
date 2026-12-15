@@ -94,6 +94,7 @@ jobs:
           & pc-bridge\.venv\Scripts\python.exe -m pip install --upgrade pip
           & pc-bridge\.venv\Scripts\python.exe -m pip install -r pc-bridge/requirements.txt -r pc-bridge/requirements-build.txt pytest pytest-asyncio jinja2
           & pc-bridge\.venv\Scripts\python.exe -m pip install -e ./pc-bridge --no-deps
+          & pc-bridge\.venv\Scripts\python.exe -c "import sc_bridge.cli, sc_bridge.ipc; print('pc-bridge imports OK')"
 
       - name: Run Windows app unit tests
         shell: pwsh

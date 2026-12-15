@@ -131,6 +131,8 @@ public sealed class BridgeWorkerClient : IAsyncDisposable
                 StandardOutputEncoding = Encoding.UTF8,
                 StandardErrorEncoding = Encoding.UTF8,
             };
+            psi.Environment["PYTHONUNBUFFERED"] = "1";
+            psi.Environment["PYTHONUTF8"] = "1";
             foreach (var arg in spec.Arguments)
             {
                 psi.ArgumentList.Add(arg);

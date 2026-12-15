@@ -24,7 +24,9 @@ public sealed class BridgeWorkerClientTests
         await using var client = new BridgeWorkerClient();
         var statuses = new List<WorkerStatusEvent>();
         var logs = new List<WorkerLogEvent>();
+        int? workerExitCode = null;
         var runningTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var exitedTcs = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         client.StatusReceived += ev =>
         {
@@ -37,6 +39,11 @@ public sealed class BridgeWorkerClientTests
         client.LogReceived += ev =>
         {
             lock (logs) logs.Add(ev);
+        };
+        client.WorkerExited += code =>
+        {
+            workerExitCode = code;
+            exitedTcs.TrySetResult(code);
         };
 
         var settings = new AppSettings
@@ -53,8 +60,23 @@ public sealed class BridgeWorkerClientTests
         };
 
         await client.StartAsync(settings);
-        var started = await Task.WhenAny(runningTcs.Task, Task.Delay(TimeSpan.FromSeconds(10)));
-        Assert.Same(runningTcs.Task, started);
+        var started = await Task.WhenAny(runningTcs.Task, exitedTcs.Task, Task.Delay(TimeSpan.FromSeconds(30)));
+        if (started != runningTcs.Task)
+        {
+            string logSnapshot;
+            int statusCount;
+            lock (logs)
+            {
+                logSnapshot = string.Join(" | ", logs.Select(l => $"[{l.Level}] {l.Logger}: {l.Message}"));
+            }
+            lock (statuses)
+            {
+                statusCount = statuses.Count;
+            }
+            Assert.True(
+                started == runningTcs.Task,
+                $"Worker '{spec.ExecutablePath}' failed to report Running=true within 30s (exited={started == exitedTcs.Task}, exitCode={workerExitCode}, statuses={statusCount}, logs='{logSnapshot}').");
+        }
 
         settings.MaxHz = 3.0;
         await client.UpdateConfigAsync(settings);

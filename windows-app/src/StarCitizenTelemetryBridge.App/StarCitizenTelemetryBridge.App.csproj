@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
+    <AssemblyName>StarCitizenTelemetryBridge</AssemblyName>
+    <RootNamespace>StarCitizenTelemetryBridge.App</RootNamespace>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>Star Citizen Telemetry Bridge</Product>
+    <Company>Star Citizen Telemetry Contributors</Company>
+    <Description>Windows 11 Fluent Configuration and Tray App for Star Citizen Local Telemetry to Home Assistant MQTT.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StarCitizenTelemetryBridge.Core\StarCitizenTelemetryBridge.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+    <PackageReference Include="WPF-UI.Tray" Version="4.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\..\shared\contract\entity_catalog.json" Link="contract\entity_catalog.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\shared\contract\actions_allowlist.json" Link="contract\actions_allowlist.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

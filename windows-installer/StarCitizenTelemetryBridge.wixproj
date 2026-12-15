@@ -1,0 +1,18 @@
+<Project Sdk="WixToolset.Sdk/6.0.2">
+  <PropertyGroup>
+    <OutputName>StarCitizenTelemetryBridge-$(ProductVersion)-win-x64</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">1.0.0</ProductVersion>
+    <StagingDir Condition="'$(StagingDir)' == ''">$(MSBuildThisFileDirectory)staging</StagingDir>
+    <DefineConstants>ProductVersion=$(ProductVersion);StagingDir=$(StagingDir);RepoRoot=$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="obj\HarvestedFiles.g.wxs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="6.0.2" />
+    <PackageReference Include="WixToolset.Util.wixext" Version="6.0.2" />
+  </ItemGroup>
+</Project>

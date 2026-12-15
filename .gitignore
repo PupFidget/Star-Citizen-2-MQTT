@@ -1,7 +1,55 @@
+# Agent & internal reference files
+.agents/
+skills-lock.json
+docs/reference/
+
+# Secrets, local configs & telemetry captures
+.env
+.env.*
+*.jsonl
+*.pcap
+config.json
+config.local.*
+*.bak
+*.key
+*.pem
+*.pfx
+*.crt
+USER.cfg
+
+# Python / PyInstaller
 __pycache__/
 .venv/
+venv/
 *.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
 node_modules/
-.env
-*.jsonl
+
+# C# / .NET / WiX
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.msi
+*.wixpdb
+*.wixobj
+TestResults/
+windows-app/artifacts/
+windows-installer/staging/
+windows-installer/dist/
+
+# IDE & OS noise
+.vscode/
+.idea/
+.DS_Store
 Thumbs.db
+desktop.ini
+*.log
+logs/

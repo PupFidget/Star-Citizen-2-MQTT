@@ -1,0 +1,128 @@
+<ui:FluentWindow
+    x:Class="StarCitizenTelemetryBridge.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:tray="http://schemas.lepo.co/wpfui/2022/xaml/tray"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:views="clr-namespace:StarCitizenTelemetryBridge.App.Views"
+    Title="Star Citizen Telemetry Bridge"
+    Width="1060"
+    Height="740"
+    MinWidth="860"
+    MinHeight="600"
+    ExtendsContentIntoTitleBar="True"
+    Icon="pack://application:,,,/Assets/app.ico"
+    WindowBackdropType="Mica"
+    WindowCornerPreference="Round"
+    WindowStartupLocation="CenterScreen">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar
+            Grid.Row="0"
+            Title="Star Citizen Telemetry Bridge"
+            Icon="{ui:ImageIcon 'pack://application:,,,/Assets/app.ico'}" />
+
+        <ui:NavigationView
+            x:Name="RootNavigation"
+            Grid.Row="1"
+            IsBackButtonVisible="Collapsed"
+            OpenPaneLength="235"
+            PaneDisplayMode="Left">
+            <ui:NavigationView.MenuItems>
+                <ui:NavigationViewItem
+                    Content="Home"
+                    Icon="{ui:SymbolIcon Home24}"
+                    TargetPageType="{x:Type views:HomePage}" />
+                <ui:NavigationViewItem
+                    Content="Server &amp; gRPC"
+                    Icon="{ui:SymbolIcon Server24}"
+                    TargetPageType="{x:Type views:ServerPage}" />
+                <ui:NavigationViewItem
+                    Content="Sensors"
+                    Icon="{ui:SymbolIcon DataHistogram24}"
+                    TargetPageType="{x:Type views:SensorsPage}" />
+                <ui:NavigationViewItem
+                    Content="5.0 / 5.1 Controls"
+                    Icon="{ui:SymbolIcon ToggleLeft24}"
+                    TargetPageType="{x:Type views:ControlsPage}" />
+                <ui:NavigationViewItem
+                    Content="Performance &amp; Rate"
+                    Icon="{ui:SymbolIcon Gauge24}"
+                    TargetPageType="{x:Type views:PerformancePage}" />
+                <ui:NavigationViewItem
+                    Content="Tools &amp; Logs"
+                    Icon="{ui:SymbolIcon Wrench24}"
+                    TargetPageType="{x:Type views:ToolsPage}" />
+            </ui:NavigationView.MenuItems>
+            <ui:NavigationView.FooterMenuItems>
+                <ui:NavigationViewItem
+                    Content="App Settings"
+                    Icon="{ui:SymbolIcon Settings24}"
+                    TargetPageType="{x:Type views:SettingsPage}" />
+            </ui:NavigationView.FooterMenuItems>
+        </ui:NavigationView>
+
+        <!-- Persistent Save & Bridge Bar -->
+        <Border
+            Grid.Row="2"
+            Padding="20,12"
+            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+            BorderThickness="0,1,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Orientation="Horizontal">
+                    <ui:TextBlock
+                        VerticalAlignment="Center"
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding SaveFeedbackMessage}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <ui:Button
+                        x:Name="StartStopBtn"
+                        Margin="0,0,10,0"
+                        Appearance="Secondary"
+                        Command="{Binding ToggleBridgeCommand}"
+                        Content="Start / Stop Bridge"
+                        Icon="{ui:SymbolIcon Power24}"
+                        ToolTip="Start or stop the background pc-bridge telemetry stream." />
+                    <ui:Button
+                        Appearance="Primary"
+                        Command="{Binding SaveAndApplyCommand}"
+                        Content="Save &amp; Apply"
+                        Icon="{ui:SymbolIcon Save24}"
+                        ToolTip="Save settings encrypted with Windows DPAPI and push changes live to Home Assistant." />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <tray:NotifyIcon
+            x:Name="TrayIcon"
+            Grid.Row="0"
+            FocusOnLeftClick="True"
+            Icon="pack://application:,,,/Assets/app.ico"
+            LeftClick="TrayIcon_LeftClick"
+            MenuOnRightClick="True"
+            TooltipText="Star Citizen Telemetry Bridge">
+            <tray:NotifyIcon.Menu>
+                <ContextMenu>
+                    <MenuItem Click="TrayOpen_Click" Header="Open Settings" />
+                    <MenuItem Click="TrayToggleBridge_Click" Header="Start / Stop Bridge" />
+                    <MenuItem Click="TrayToggleMock_Click" Header="Toggle Mock Mode" />
+                    <Separator />
+                    <MenuItem Click="TrayExit_Click" Header="Exit" />
+                </ContextMenu>
+            </tray:NotifyIcon.Menu>
+        </tray:NotifyIcon>
+    </Grid>
+</ui:FluentWindow>

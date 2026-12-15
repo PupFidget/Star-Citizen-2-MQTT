@@ -1,0 +1,6 @@
+grpcio==1.86.1
+grpcio-tools==1.86.1
+protobuf==7.37.0
+websockets==17.4
+paho-mqtt==2.2.0
+jsonschema==4.26.0

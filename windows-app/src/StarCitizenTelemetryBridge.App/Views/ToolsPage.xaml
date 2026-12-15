@@ -1,0 +1,195 @@
+<Page
+    x:Class="StarCitizenTelemetryBridge.App.Views.ToolsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Tools &amp; Logs">
+    <ScrollViewer Padding="24,16">
+        <StackPanel MaxWidth="920">
+            <ui:TextBlock Margin="0,0,0,4" FontTypography="Title" Text="Testing, Privacy &amp; Diagnostics" />
+            <ui:TextBlock
+                Margin="0,0,0,16"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Text="Manage privacy rules, run the Mock Simulator, record/replay sessions, and inspect redacted bridge logs." />
+
+            <!-- Privacy -->
+            <ui:TextBlock Margin="0,0,0,8" FontTypography="Subtitle" Text="Privacy" />
+            <ui:CardControl
+                Margin="0,0,0,8"
+                Icon="{ui:SymbolIcon Money24}"
+                ToolTip="Sends actor.state.uec_balance to your private Home Assistant dashboard (never logged at INFO level).">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Expose aUEC Wallet Balance" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="Disable to keep your in-game aUEC balance private on your PC." />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch IsChecked="{Binding ExposeUecBalance, Mode=TwoWay}" />
+            </ui:CardControl>
+
+            <ui:CardControl
+                Margin="0,0,0,16"
+                Icon="{ui:SymbolIcon Tag24}"
+                ToolTip="Removes long numeric server IDs from ship and weapon names (e.g. ANVL_Arrow_123456789 -> ANVL_Arrow).">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Strip Numeric Entity IDs from Ship &amp; Weapon Names" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="Recommended for clean Home Assistant dashboard names." />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch IsChecked="{Binding StripEntityIds, Mode=TwoWay}" />
+            </ui:CardControl>
+
+            <!-- Mock & Record/Replay -->
+            <ui:TextBlock Margin="0,0,0,8" FontTypography="Subtitle" Text="Mock Simulator &amp; Record / Replay" />
+            <ui:CardControl Margin="0,0,0,8" Icon="{ui:SymbolIcon Beaker24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Mock Telemetry Mode" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="Simulate Star Citizen telemetry without launching the game." />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <StackPanel Orientation="Horizontal">
+                    <ComboBox
+                        Width="150"
+                        Margin="0,0,12,0"
+                        ItemsSource="{Binding MockScenarios}"
+                        SelectedItem="{Binding MockScenario, Mode=TwoWay}"
+                        ToolTip="Choose synthetic scenario (5x_cycle, 4x_cycle, on_foot, vitals_alert, high_rate)." />
+                    <ui:ToggleSwitch IsChecked="{Binding MockMode, Mode=TwoWay}" />
+                </StackPanel>
+            </ui:CardControl>
+
+            <ui:CardExpander Margin="0,0,0,16" Icon="{ui:SymbolIcon Record24}" IsExpanded="False">
+                <ui:CardExpander.Header>
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Record &amp; Replay JSONL Captures" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="Capture telemetry sessions to disk or replay an existing capture." />
+                    </StackPanel>
+                </ui:CardExpander.Header>
+                <StackPanel Margin="0,6,0,0">
+                    <ui:CardControl Margin="0,0,0,8">
+                        <ui:CardControl.Header>
+                            <ui:TextBlock Text="Record Session to .jsonl" />
+                        </ui:CardControl.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <ui:TextBox
+                                Width="250"
+                                Margin="0,0,8,0"
+                                PlaceholderText="Optional output path (.jsonl)"
+                                Text="{Binding RecordPath, Mode=TwoWay}" />
+                            <ui:Button Click="BrowseRecord_Click" Content="Browse..." />
+                        </StackPanel>
+                    </ui:CardControl>
+                    <ui:CardControl Margin="0,0,0,8">
+                        <ui:CardControl.Header>
+                            <ui:TextBlock Text="Redact PII in Recordings (Recommended)" />
+                        </ui:CardControl.Header>
+                        <ui:ToggleSwitch IsChecked="{Binding RedactPii, Mode=TwoWay}" />
+                    </ui:CardControl>
+                    <ui:CardControl>
+                        <ui:CardControl.Header>
+                            <ui:TextBlock Text="Replay .jsonl File &amp; Speed" />
+                        </ui:CardControl.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <ui:TextBox
+                                Width="210"
+                                Margin="0,0,8,0"
+                                PlaceholderText="Optional replay path (.jsonl)"
+                                Text="{Binding ReplayPath, Mode=TwoWay}" />
+                            <ui:Button
+                                Margin="0,0,8,0"
+                                Click="BrowseReplay_Click"
+                                Content="Browse..." />
+                            <ui:NumberBox
+                                Width="100"
+                                Maximum="10"
+                                Minimum="0"
+                                SmallChange="0.5"
+                                ToolTip="Replay speed multiplier (1.0 = real-time)."
+                                Value="{Binding ReplaySpeed, Mode=TwoWay}" />
+                        </StackPanel>
+                    </ui:CardControl>
+                </StackPanel>
+            </ui:CardExpander>
+
+            <!-- Backup & Restore -->
+            <ui:TextBlock Margin="0,0,0,8" FontTypography="Subtitle" Text="Configuration Backup" />
+            <WrapPanel Margin="0,0,0,16">
+                <ui:Button
+                    Margin="0,0,8,8"
+                    Click="ExportConfig_Click"
+                    Content="Export Redacted Config..."
+                    Icon="{ui:SymbolIcon ArrowExport24}"
+                    ToolTip="Export settings to JSON with Bearer Token and MQTT password automatically stripped." />
+                <ui:Button
+                    Margin="0,0,8,8"
+                    Click="ImportConfig_Click"
+                    Content="Import Config..."
+                    Icon="{ui:SymbolIcon ArrowImport24}"
+                    ToolTip="Import non-secret settings from a previously exported JSON file." />
+            </WrapPanel>
+
+            <!-- Live Log Viewer -->
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ui:TextBlock Grid.Column="0" VerticalAlignment="Center" FontTypography="Subtitle" Text="Scrubbed Bridge Logs" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <ComboBox
+                        Width="105"
+                        Margin="0,0,8,0"
+                        ItemsSource="{Binding LogLevels}"
+                        SelectedItem="{Binding LogLevel, Mode=TwoWay}"
+                        ToolTip="Bridge log verbosity level." />
+                    <ui:Button
+                        Margin="0,0,8,0"
+                        Command="{Binding CopyDiagnosticsCommand}"
+                        Content="Copy Diagnostics"
+                        Icon="{ui:SymbolIcon Copy24}" />
+                    <ui:Button
+                        Command="{Binding ClearLogsCommand}"
+                        Content="Clear"
+                        Icon="{ui:SymbolIcon Delete24}" />
+                </StackPanel>
+            </Grid>
+
+            <Border
+                Height="220"
+                Padding="10"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="6">
+                <ListBox
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ItemsSource="{Binding LogEntries}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock
+                                FontFamily="Consolas"
+                                FontSize="12"
+                                Text="{Binding FormattedLine, Mode=OneWay}"
+                                TextWrapping="Wrap" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

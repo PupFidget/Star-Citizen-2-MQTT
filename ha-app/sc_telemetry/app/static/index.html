@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Star Citizen Telemetry App</title>
+  <link rel="stylesheet" href="./static/styles.css">
+  <script src="./static/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="card header-card">
+      <div class="header-top">
+        <div class="brand">
+          <h1>Star Citizen Telemetry App</h1>
+          <p class="subtitle">
+            Home Assistant MQTT Discovery Bridge &amp; Live Telemetry Inspector
+            <span id="appVersionBadge"></span>
+          </p>
+        </div>
+        <div class="header-actions">
+          <span id="patchModeBadge" class="patch-badge patch-unknown" aria-live="polite">
+            Patch: Unknown
+          </span>
+          <span id="uiSocketBadge" class="pill" title="Live UI WebSocket status">
+            UI Push: Connecting...
+          </span>
+        </div>
+      </div>
+
+      <div class="status-grid" id="statusGrid" aria-live="polite">
+        <div class="status-tile">
+          <span class="label">MQTT Broker</span>
+          <span class="value" id="statMqtt"><span class="dot"></span>Checking...</span>
+        </div>
+        <div class="status-tile">
+          <span class="label">PC Bridge</span>
+          <span class="value" id="statBridge"><span class="dot"></span>Offline</span>
+        </div>
+        <div class="status-tile">
+          <span class="label">Game Link</span>
+          <span class="value" id="statGame"><span class="dot"></span>Disconnected</span>
+        </div>
+        <div class="status-tile">
+          <span class="label">Source Mode</span>
+          <span class="value" id="statSource">--</span>
+        </div>
+        <div class="status-tile">
+          <span class="label">Actions (5.0+)</span>
+          <span class="value" id="statActions"><span class="dot"></span>Unavailable</span>
+        </div>
+        <div class="status-tile">
+          <span class="label">Stream Rate</span>
+          <span class="value" id="statRate">0.0 Hz</span>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="control-group">
+          <label class="inline-label" for="mockScenarioSelect">Mock Scenario</label>
+          <select id="mockScenarioSelect" aria-label="Mock simulator scenario">
+            <option value="5x_cycle">5.0/5.1 Flight Cycle (5x_cycle)</option>
+            <option value="4x_cycle">LIVE 4.x Read-Only (4x_cycle)</option>
+            <option value="on_foot">Pilot On Foot (on_foot)</option>
+          </select>
+          <button id="mockToggleBtn" class="primary" type="button">
+            Start Mock Simulator
+          </button>
+          <span class="pill" id="mockModeHint">Target: Local App Fallback</span>
+        </div>
+        <div class="control-group">
+          <span class="subtitle" id="lastFrameMeta">No frames received yet</span>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="summary-grid">
+        <section class="card" aria-labelledby="shipHeading">
+          <div class="section-header">
+            <h2 id="shipHeading">Active Ship Summary</h2>
+            <span id="shipAvailPill" class="pill">Offline / On Foot</span>
+          </div>
+          <div id="shipSummaryBody" class="empty-state">
+            No active ship telemetry. Board a ship or start the Mock Simulator.
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="pilotHeading">
+          <div class="section-header">
+            <h2 id="pilotHeading">Pilot Vitals &amp; State</h2>
+            <span id="pilotAvailPill" class="pill">Offline / Menu</span>
+          </div>
+          <div id="pilotSummaryBody" class="empty-state">
+            No active pilot telemetry. Spawn into the universe or start the Mock Simulator.
+          </div>
+        </section>
+      </div>
+
+      <section class="card" style="margin-top: 1rem;" aria-labelledby="inspectorHeading">
+        <div class="section-header">
+          <h2 id="inspectorHeading">Live Telemetry Inspector</h2>
+          <div class="control-group">
+            <span class="pill" id="inspectorPausedPill" hidden>Paused</span>
+            <button id="pauseInspectorBtn" class="toggle-btn" type="button" aria-pressed="false">
+              Pause Stream
+            </button>
+            <button id="copyJsonBtn" type="button">Copy JSON</button>
+          </div>
+        </div>
+
+        <div class="inspector-toolbar">
+          <div class="inspector-tabs" role="tablist" aria-label="Inspector payload view">
+            <button id="tabNormalized" class="toggle-btn" type="button" role="tab" aria-selected="true" aria-pressed="true" data-tab="normalized">
+              Normalized
+            </button>
+            <button id="tabRaw" class="toggle-btn" type="button" role="tab" aria-selected="false" aria-pressed="false" data-tab="raw">
+              Raw Frame
+            </button>
+            <button id="tabHistory" class="toggle-btn" type="button" role="tab" aria-selected="false" aria-pressed="false" data-tab="history">
+              History (<span id="historyCountLabel">0</span>)
+            </button>
+          </div>
+
+          <label class="sr-only" for="inspectorSearch">Filter telemetry JSON</label>
+          <input
+            id="inspectorSearch"
+            class="inspector-search"
+            type="search"
+            placeholder="Filter keys or values (e.g. shields, oxygen, master_mode)..."
+            autocomplete="off"
+          >
+        </div>
+
+        <div class="inspector-meta" id="inspectorMeta">
+          <span>Waiting for telemetry frames...</span>
+        </div>
+
+        <pre id="telemetryJson" class="json-view">{}</pre>
+        <div id="historyList" class="history-list" hidden></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

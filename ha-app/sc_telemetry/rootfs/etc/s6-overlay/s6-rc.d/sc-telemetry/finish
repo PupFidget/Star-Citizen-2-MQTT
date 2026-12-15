@@ -1,0 +1,11 @@
+#!/usr/bin/with-contenv bashio
+# shellcheck shell=bash
+set -euo pipefail
+
+EXIT_CODE="${1:-0}"
+SIGNAL="${2:-0}"
+
+if [[ "${EXIT_CODE}" -ne 0 ]] && [[ "${EXIT_CODE}" -ne 256 ]]; then
+    bashio::log.warning "sc-telemetry exited abnormally (code=${EXIT_CODE}, signal=${SIGNAL}); halting S6 supervision tree"
+    exec /run/s6/basedir/bin/halt
+fi

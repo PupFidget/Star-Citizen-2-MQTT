@@ -1,0 +1,153 @@
+name: Release & Security Verification
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Semantic version for the Windows MSI (e.g. 1.0.0)"
+        required: false
+        default: "1.0.0"
+
+permissions:
+  contents: read
+
+jobs:
+  python-and-docker-verify:
+    name: Python Tests, pip-audit & Multi-Arch HA App Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies and security tooling
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r pc-bridge/requirements.txt -r pc-bridge/requirements-build.txt -r ha-app/sc_telemetry/requirements.txt pytest pytest-asyncio jinja2
+          pip install -e ./pc-bridge --no-deps
+
+      - name: Audit Python dependencies (pip-audit)
+        run: |
+          pip-audit -r pc-bridge/requirements.txt -r ha-app/sc_telemetry/requirements.txt
+
+      - name: Generate protobuf stubs and run unit tests
+        run: |
+          python pc-bridge/scripts/generate_proto.py
+          (cd pc-bridge && PYTHONPATH=. pytest tests)
+          (cd ha-app && PYTHONPATH=.:sc_telemetry pytest tests)
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Validate HA App Docker image (amd64)
+        uses: docker/build-push-action@v6
+        with:
+          context: ha-app/sc_telemetry
+          file: ha-app/sc_telemetry/Dockerfile
+          platforms: linux/amd64
+          push: false
+          build-args: |
+            BUILD_FROM=ghcr.io/home-assistant/amd64-base-python:3.12-alpine3.20
+
+      - name: Validate HA App Docker image (aarch64)
+        uses: docker/build-push-action@v6
+        with:
+          context: ha-app/sc_telemetry
+          file: ha-app/sc_telemetry/Dockerfile
+          platforms: linux/aarch64
+          push: false
+          build-args: |
+            BUILD_FROM=ghcr.io/home-assistant/aarch64-base-python:3.12-alpine3.20
+
+  windows-installer-build:
+    name: Build & Audit Windows 11 MSI Installer
+    runs-on: windows-latest
+    needs: python-and-docker-verify
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up .NET 9 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Set up pc-bridge virtualenv
+        shell: pwsh
+        run: |
+          python -m venv pc-bridge/.venv
+          & pc-bridge\.venv\Scripts\python.exe -m pip install --upgrade pip
+          & pc-bridge\.venv\Scripts\python.exe -m pip install -r pc-bridge/requirements.txt -r pc-bridge/requirements-build.txt pytest pytest-asyncio jinja2
+          & pc-bridge\.venv\Scripts\python.exe -m pip install -e ./pc-bridge --no-deps
+
+      - name: Run Windows app unit tests
+        shell: pwsh
+        run: |
+          dotnet test windows-app/StarCitizenTelemetryBridge.sln -c Release
+
+      - name: Audit NuGet dependencies for known vulnerabilities
+        shell: pwsh
+        run: |
+          $audit = dotnet list windows-app/StarCitizenTelemetryBridge.sln package --vulnerable --include-transitive | Out-String
+          Write-Host $audit
+          if ($audit -match "has the following vulnerable packages") {
+            throw "Vulnerable NuGet packages detected!"
+          }
+
+      - name: Build per-user Windows MSI installer and SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $rawVersion = "${{ inputs.version }}"
+          if ([string]::IsNullOrWhiteSpace($rawVersion) -and "${{ github.ref_type }}" -eq "tag") {
+            $rawVersion = "${{ github.ref_name }}".TrimStart("v")
+          }
+          if ([string]::IsNullOrWhiteSpace($rawVersion)) {
+            $rawVersion = "1.0.0"
+          }
+          $msiVersion = ($rawVersion -split "-")[0]
+          & .\windows-installer\build-installer.ps1 -Version $msiVersion
+
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer-dist
+          path: |
+            windows-installer/dist/*.msi
+            windows-installer/dist/SHA256SUMS.txt
+
+  github-release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs: [python-and-docker-verify, windows-installer-build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - name: Download installer artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-installer-dist
+          path: dist
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.msi
+            dist/SHA256SUMS.txt
+          generate_release_notes: true

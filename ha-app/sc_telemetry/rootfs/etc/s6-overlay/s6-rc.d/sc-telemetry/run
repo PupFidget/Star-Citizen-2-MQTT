@@ -1,0 +1,69 @@
+#!/usr/bin/with-contenv bashio
+# shellcheck shell=bash
+set -euo pipefail
+
+# 1. Read App options from /data/options.json when running under HA Supervisor
+if [[ -f /data/options.json ]]; then
+    if bashio::config.has_value 'ws_port'; then
+        export SC_WS_PORT
+        SC_WS_PORT="$(bashio::config 'ws_port')"
+    fi
+    if bashio::config.has_value 'ws_token'; then
+        export SC_WS_TOKEN
+        SC_WS_TOKEN="$(bashio::config 'ws_token')"
+    fi
+    if bashio::config.has_value 'ws_ssl'; then
+        export SC_WS_SSL
+        SC_WS_SSL="$(bashio::config 'ws_ssl')"
+    fi
+    if bashio::config.has_value 'ws_certfile'; then
+        export SC_WS_CERTFILE
+        SC_WS_CERTFILE="$(bashio::config 'ws_certfile')"
+    fi
+    if bashio::config.has_value 'ws_keyfile'; then
+        export SC_WS_KEYFILE
+        SC_WS_KEYFILE="$(bashio::config 'ws_keyfile')"
+    fi
+    if bashio::config.has_value 'log_level'; then
+        export SC_LOG_LEVEL
+        SC_LOG_LEVEL="$(bashio::config 'log_level')"
+    fi
+    if bashio::config.has_value 'mqtt_host'; then
+        export SC_MQTT_HOST
+        SC_MQTT_HOST="$(bashio::config 'mqtt_host')"
+    fi
+    if bashio::config.has_value 'mqtt_port'; then
+        export SC_MQTT_PORT
+        SC_MQTT_PORT="$(bashio::config 'mqtt_port')"
+    fi
+    if bashio::config.has_value 'mqtt_username'; then
+        export SC_MQTT_USER
+        SC_MQTT_USER="$(bashio::config 'mqtt_username')"
+    fi
+    if bashio::config.has_value 'mqtt_password'; then
+        export SC_MQTT_PASSWORD
+        SC_MQTT_PASSWORD="$(bashio::config 'mqtt_password')"
+    fi
+    if bashio::config.has_value 'mqtt_ssl'; then
+        export SC_MQTT_SSL
+        SC_MQTT_SSL="$(bashio::config 'mqtt_ssl')"
+    fi
+fi
+
+# 2. Auto-discover Supervisor MQTT service if host is not manually overridden
+if [[ -z "${SC_MQTT_HOST:-}" ]] && [[ -n "${SUPERVISOR_TOKEN:-}" ]]; then
+    if bashio::services.available "mqtt"; then
+        bashio::log.info "Discovered MQTT broker via Home Assistant Supervisor service API"
+        export SC_MQTT_HOST SC_MQTT_PORT SC_MQTT_USER SC_MQTT_PASSWORD SC_MQTT_SSL
+        SC_MQTT_HOST="$(bashio::services mqtt 'host')"
+        SC_MQTT_PORT="$(bashio::services mqtt 'port')"
+        SC_MQTT_USER="$(bashio::services mqtt 'username')"
+        SC_MQTT_PASSWORD="$(bashio::services mqtt 'password')"
+        SC_MQTT_SSL="$(bashio::services mqtt 'ssl')"
+    else
+        bashio::log.warning "Supervisor MQTT service not available; falling back to environment configuration"
+    fi
+fi
+
+export PYTHONPATH="/opt/sc_telemetry"
+exec s6-setuidgid sc_telemetry python3 -m app.main

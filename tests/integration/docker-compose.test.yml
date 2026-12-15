@@ -1,0 +1,135 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    healthcheck:
+      test: ["CMD", "mosquitto_pub", "-h", "127.0.0.1", "-p", "1883", "-t", "healthcheck/ping", "-m", "ok"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 2s
+
+  ha-app:
+    build:
+      context: ../../ha-app/sc_telemetry
+      dockerfile: Dockerfile
+    environment:
+      SC_MQTT_HOST: mosquitto
+      SC_MQTT_PORT: "1883"
+      SC_MQTT_KEEPALIVE: "2"
+      SC_WS_PORT: "8765"
+      SC_WS_TOKEN: ${SC_TEST_WS_TOKEN:-ci-ephemeral-ws-token}
+      SC_WS_PING_INTERVAL: "1"
+      SC_WS_DEAD_TIMEOUT: "3"
+      SC_INGRESS_PORT: "8099"
+      SC_LOG_LEVEL: "info"
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import socket, urllib.request; socket.create_connection(('127.0.0.1', 8765), 2).close(); urllib.request.urlopen('http://127.0.0.1:8099/', timeout=2).read()",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+      start_period: 3s
+
+  pc-bridge:
+    build:
+      context: ../..
+      dockerfile: pc-bridge/Dockerfile
+    environment:
+      SC_WS_RECONNECT_MIN_SECONDS: "6"
+    command:
+      [
+        "--mock",
+        "--mock-scenario",
+        "5x_cycle",
+        "--mock-hz",
+        "20",
+        "--max-hz",
+        "5",
+        "--ws-url",
+        "ws://ha-app:8765/ws",
+        "--ws-token",
+        "${SC_TEST_WS_TOKEN:-ci-ephemeral-ws-token}",
+      ]
+    depends_on:
+      ha-app:
+        condition: service_healthy
+
+  mosquitto-m2:
+    image: eclipse-mosquitto:2
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    healthcheck:
+      test: ["CMD", "mosquitto_pub", "-h", "127.0.0.1", "-p", "1883", "-t", "healthcheck/ping", "-m", "ok"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 2s
+
+  ha-app-m2:
+    build:
+      context: ../../ha-app/sc_telemetry
+      dockerfile: Dockerfile
+    environment:
+      SC_MQTT_HOST: mosquitto-m2
+      SC_MQTT_PORT: "1883"
+      SC_MQTT_KEEPALIVE: "2"
+      SC_WS_PORT: "8765"
+      SC_WS_TOKEN: ${SC_TEST_WS_TOKEN:-ci-ephemeral-ws-token}
+      SC_WS_PING_INTERVAL: "1"
+      SC_WS_DEAD_TIMEOUT: "3"
+      SC_INGRESS_PORT: "8099"
+      SC_LOG_LEVEL: "info"
+    depends_on:
+      mosquitto-m2:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import socket, urllib.request; socket.create_connection(('127.0.0.1', 8765), 2).close(); urllib.request.urlopen('http://127.0.0.1:8099/', timeout=2).read()",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+      start_period: 3s
+
+  test-runner:
+    build:
+      context: ../..
+      dockerfile: tests/integration/Dockerfile.test-runner
+    environment:
+      SC_MQTT_HOST: mosquitto
+      SC_MQTT_PORT: "1883"
+      SC_HA_WS_URL: ws://ha-app:8765/ws
+      SC_HA_INGRESS_URL: http://ha-app:8099
+      SC_M2_MQTT_HOST: mosquitto-m2
+      SC_M2_MQTT_PORT: "1883"
+      SC_M2_HA_WS_URL: ws://ha-app-m2:8765/ws
+      SC_M2_HA_INGRESS_URL: http://ha-app-m2:8099
+      SC_WS_TOKEN: ${SC_TEST_WS_TOKEN:-ci-ephemeral-ws-token}
+      SC_WS_DEAD_TIMEOUT: "3"
+      SC_MQTT_KEEPALIVE: "2"
+      PYTHONUNBUFFERED: "1"
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      ha-app:
+        condition: service_healthy
+      pc-bridge:
+        condition: service_started
+      mosquitto-m2:
+        condition: service_healthy
+      ha-app-m2:
+        condition: service_healthy

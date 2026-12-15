@@ -1,0 +1,895 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sc-telemetry.local/schemas/sc_telemetry_contract.schema.json",
+  "title": "Star Citizen Telemetry WebSocket Contract v1.1.0",
+  "description": "Authoritative JSON Schema Draft 2020-12 for WebSocket envelopes and normalized telemetry payloads between pc-bridge and ha-app, derived from proto/sc_telemetry_v1.proto and SPEC.md.",
+  "type": "object",
+  "required": ["schema_version", "type", "seq", "timestamp", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": ["1.0.0", "1.1.0"]
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "hello",
+        "hello_ack",
+        "telemetry",
+        "command",
+        "command_ack",
+        "status",
+        "config_update",
+        "ping",
+        "pong"
+      ]
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "type": { "const": "hello" } },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": { "payload": { "$ref": "#/$defs/HelloPayload" } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "type": { "const": "hello_ack" } },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": { "payload": { "$ref": "#/$defs/HelloAckPayload" } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "type": { "const": "telemetry" } },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": { "payload": { "$ref": "#/$defs/TelemetryPayload" } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "type": { "const": "command" } },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": { "payload": { "$ref": "#/$defs/CommandPayload" } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "type": { "const": "command_ack" } },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": { "payload": { "$ref": "#/$defs/CommandAckPayload" } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "type": { "const": "status" } },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": { "payload": { "$ref": "#/$defs/StatusPayload" } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "type": { "const": "config_update" } },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": { "payload": { "$ref": "#/$defs/ConfigUpdatePayload" } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "type": { "enum": ["ping", "pong"] } },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": { "payload": { "$ref": "#/$defs/PingPongPayload" } }
+      }
+    }
+  ],
+  "$defs": {
+    "SourceMode": {
+      "type": "string",
+      "enum": ["live", "mock", "replay"]
+    },
+    "PatchMode": {
+      "type": "string",
+      "enum": ["4.x", "5.x", "unknown"]
+    },
+    "UnitRatio": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "Availability": {
+      "type": "object",
+      "required": ["enabled", "active"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "active": { "type": "boolean" }
+      }
+    },
+    "Gauge": {
+      "type": "object",
+      "required": ["current", "max"],
+      "additionalProperties": false,
+      "properties": {
+        "current": { "type": "number" },
+        "max": { "type": "number" }
+      }
+    },
+    "DeploymentStateNullable": {
+      "type": ["string", "null"],
+      "enum": [
+        "UNSPECIFIED",
+        "RETRACTED",
+        "DEPLOYING",
+        "DEPLOYED",
+        "RETRACTING",
+        null
+      ]
+    },
+    "AnnunciatorState": {
+      "type": "string",
+      "enum": [
+        "UNSPECIFIED",
+        "NOMINAL",
+        "OFF",
+        "MINOR_FLASHING",
+        "MINOR_ON",
+        "MAJOR_FLASHING",
+        "MAJOR_ON"
+      ]
+    },
+    "TriggerableActionInfo": {
+      "type": "object",
+      "required": ["action_name", "category", "holdable", "allowlisted", "blocked_reason"],
+      "additionalProperties": false,
+      "properties": {
+        "action_name": { "type": "string", "minLength": 1 },
+        "category": { "type": "string" },
+        "holdable": { "type": "boolean" },
+        "allowlisted": { "type": "boolean" },
+        "blocked_reason": { "type": ["string", "null"] }
+      }
+    },
+    "EntityId": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$",
+      "minLength": 1
+    },
+    "EntityFilters": {
+      "type": "object",
+      "required": ["disabled_sensors", "disabled_controls"],
+      "additionalProperties": false,
+      "properties": {
+        "disabled_sensors": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/EntityId" },
+          "uniqueItems": true
+        },
+        "disabled_controls": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/EntityId" },
+          "uniqueItems": true
+        }
+      }
+    },
+    "ConfigUpdatePayload": {
+      "type": "object",
+      "required": ["entity_filters"],
+      "additionalProperties": false,
+      "properties": {
+        "entity_filters": { "$ref": "#/$defs/EntityFilters" },
+        "max_hz": { "type": "number", "minimum": 0.5, "maximum": 30.0 },
+        "privacy": { "$ref": "#/$defs/PrivacyConfig" }
+      }
+    },
+    "PrivacyConfig": {
+      "type": "object",
+      "required": ["expose_uec_balance", "strip_entity_ids"],
+      "additionalProperties": false,
+      "properties": {
+        "expose_uec_balance": { "type": "boolean" },
+        "strip_entity_ids": { "type": "boolean" }
+      }
+    },
+    "HelloPayload": {
+      "type": "object",
+      "required": [
+        "bridge_version",
+        "source_mode",
+        "patch_mode",
+        "game_connected",
+        "game_spawned",
+        "actions_supported",
+        "triggerable_actions",
+        "privacy"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bridge_version": { "type": "string", "minLength": 1 },
+        "source_mode": { "$ref": "#/$defs/SourceMode" },
+        "patch_mode": { "$ref": "#/$defs/PatchMode" },
+        "game_connected": { "type": "boolean" },
+        "game_spawned": { "type": "boolean" },
+        "actions_supported": { "type": "boolean" },
+        "triggerable_actions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/TriggerableActionInfo" }
+        },
+        "privacy": { "$ref": "#/$defs/PrivacyConfig" },
+        "entity_filters": { "$ref": "#/$defs/EntityFilters" }
+      }
+    },
+    "HelloAckPayload": {
+      "type": "object",
+      "required": [
+        "accepted",
+        "app_version",
+        "mqtt_connected",
+        "mock_mode_requested",
+        "server_time"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "accepted": { "type": "boolean" },
+        "app_version": { "type": "string", "minLength": 1 },
+        "mqtt_connected": { "type": "boolean" },
+        "mock_mode_requested": { "type": "boolean" },
+        "server_time": { "type": "string", "format": "date-time" }
+      }
+    },
+    "VehicleDoorState": {
+      "type": "object",
+      "required": ["open_state", "lock_state"],
+      "additionalProperties": false,
+      "properties": {
+        "open_state": {
+          "type": "string",
+          "enum": ["UNSPECIFIED", "OPENED", "CLOSED"]
+        },
+        "lock_state": {
+          "type": "string",
+          "enum": ["UNSPECIFIED", "UNLOCKED", "LOCKED"]
+        }
+      }
+    },
+    "VehicleAnnunciator": {
+      "type": "object",
+      "required": ["pwr", "wpn", "thr", "shld", "cool", "qdrv", "radr", "prox", "hit", "misl"],
+      "additionalProperties": false,
+      "properties": {
+        "pwr": { "$ref": "#/$defs/AnnunciatorState" },
+        "wpn": { "$ref": "#/$defs/AnnunciatorState" },
+        "thr": { "$ref": "#/$defs/AnnunciatorState" },
+        "shld": { "$ref": "#/$defs/AnnunciatorState" },
+        "cool": { "$ref": "#/$defs/AnnunciatorState" },
+        "qdrv": { "$ref": "#/$defs/AnnunciatorState" },
+        "radr": { "$ref": "#/$defs/AnnunciatorState" },
+        "prox": { "$ref": "#/$defs/AnnunciatorState" },
+        "hit": { "$ref": "#/$defs/AnnunciatorState" },
+        "misl": { "$ref": "#/$defs/AnnunciatorState" }
+      }
+    },
+    "VehicleFlightState": {
+      "type": "object",
+      "required": ["is_landed", "gear", "vtol", "transformation"],
+      "additionalProperties": false,
+      "properties": {
+        "is_landed": { "type": "boolean" },
+        "gear": { "$ref": "#/$defs/DeploymentStateNullable" },
+        "vtol": { "$ref": "#/$defs/DeploymentStateNullable" },
+        "transformation": { "$ref": "#/$defs/DeploymentStateNullable" }
+      }
+    },
+    "VehicleFlightSettings": {
+      "type": "object",
+      "required": [
+        "ifcs_coupled",
+        "ifcs_esp",
+        "ifcs_gravity_compensation",
+        "ifcs_g_safe",
+        "ifcs_cruise_mode",
+        "ifcs_spacebreak_enables_boost",
+        "ifcs_speed_limiter",
+        "ifcs_proximity_assist",
+        "ifcs_proximity_assist_landing",
+        "ifcs_stability",
+        "ifcs_core",
+        "advanced_hud_enabled_scm",
+        "advanced_hud_enabled_nav",
+        "advanced_hud_labels",
+        "course_prediction",
+        "ifcs_wind_compensation",
+        "ifcs_g_safe_disabled_by_boost",
+        "ifcs_command_behaviour",
+        "flight_light_amplification"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ifcs_coupled": { "$ref": "#/$defs/Availability" },
+        "ifcs_esp": { "$ref": "#/$defs/Availability" },
+        "ifcs_gravity_compensation": { "$ref": "#/$defs/Availability" },
+        "ifcs_g_safe": { "$ref": "#/$defs/Availability" },
+        "ifcs_cruise_mode": { "$ref": "#/$defs/Availability" },
+        "ifcs_spacebreak_enables_boost": { "type": "boolean" },
+        "ifcs_speed_limiter": { "$ref": "#/$defs/Availability" },
+        "ifcs_proximity_assist": { "$ref": "#/$defs/Availability" },
+        "ifcs_proximity_assist_landing": { "$ref": "#/$defs/Availability" },
+        "ifcs_stability": { "$ref": "#/$defs/Availability" },
+        "ifcs_core": { "$ref": "#/$defs/Availability" },
+        "advanced_hud_enabled_scm": { "type": "boolean" },
+        "advanced_hud_enabled_nav": { "type": "boolean" },
+        "advanced_hud_labels": { "type": "boolean" },
+        "course_prediction": { "type": "boolean" },
+        "ifcs_wind_compensation": { "$ref": "#/$defs/Availability" },
+        "ifcs_g_safe_disabled_by_boost": { "type": "boolean" },
+        "ifcs_command_behaviour": { "$ref": "#/$defs/Availability" },
+        "flight_light_amplification": { "type": "boolean" }
+      }
+    },
+    "VehicleThrusterBoost": {
+      "type": "object",
+      "required": ["engaged", "output", "reserves", "critical"],
+      "additionalProperties": false,
+      "properties": {
+        "engaged": { "type": "boolean" },
+        "output": { "$ref": "#/$defs/UnitRatio" },
+        "reserves": { "$ref": "#/$defs/UnitRatio" },
+        "critical": { "type": "boolean" }
+      }
+    },
+    "VehicleFlightInstruments": {
+      "type": "object",
+      "required": [
+        "speed",
+        "hydrogen_fuel",
+        "quantum_fuel",
+        "g_meter",
+        "boost",
+        "altitude",
+        "radar_altitude",
+        "vertical_speed_indicator",
+        "atmospheric_density",
+        "heading"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "speed": { "type": "number" },
+        "hydrogen_fuel": { "$ref": "#/$defs/UnitRatio" },
+        "quantum_fuel": { "$ref": "#/$defs/UnitRatio" },
+        "g_meter": {
+          "oneOf": [{ "$ref": "#/$defs/Gauge" }, { "type": "null" }]
+        },
+        "boost": { "$ref": "#/$defs/VehicleThrusterBoost" },
+        "altitude": { "type": ["number", "null"] },
+        "radar_altitude": { "type": ["number", "null"] },
+        "vertical_speed_indicator": { "type": "number" },
+        "atmospheric_density": { "type": "number" },
+        "heading": { "type": "number" }
+      }
+    },
+    "VehicleFlight": {
+      "type": "object",
+      "required": ["state", "settings", "instruments"],
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "oneOf": [{ "$ref": "#/$defs/VehicleFlightState" }, { "type": "null" }]
+        },
+        "settings": {
+          "oneOf": [{ "$ref": "#/$defs/VehicleFlightSettings" }, { "type": "null" }]
+        },
+        "instruments": {
+          "oneOf": [{ "$ref": "#/$defs/VehicleFlightInstruments" }, { "type": "null" }]
+        }
+      }
+    },
+    "VehiclePowerState": {
+      "type": "object",
+      "required": [
+        "powerplants",
+        "engines",
+        "weapons",
+        "coolers",
+        "life_support",
+        "gravity_generators",
+        "sensors",
+        "shield_generators",
+        "shield_emitters"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "powerplants": { "type": "boolean" },
+        "engines": { "type": "boolean" },
+        "weapons": { "type": "boolean" },
+        "coolers": { "type": "boolean" },
+        "life_support": { "type": "boolean" },
+        "gravity_generators": { "type": "boolean" },
+        "sensors": { "type": "boolean" },
+        "shield_generators": { "type": "boolean" },
+        "shield_emitters": { "type": "boolean" }
+      }
+    },
+    "VehicleShields": {
+      "type": "object",
+      "required": ["level", "faces"],
+      "additionalProperties": false,
+      "properties": {
+        "level": { "$ref": "#/$defs/UnitRatio" },
+        "faces": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/UnitRatio" }
+        }
+      }
+    },
+    "VehicleMasterModeState": {
+      "type": "object",
+      "required": ["mode", "spooled"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["UNSPECIFIED", "NAVIGATION", "SCM", "STEALTH"]
+        },
+        "spooled": { "type": "boolean" }
+      }
+    },
+    "VehicleState": {
+      "type": "object",
+      "required": [
+        "name",
+        "raw_name",
+        "class_name",
+        "manufacturer",
+        "type",
+        "lights_enabled",
+        "doors",
+        "annunciators",
+        "flight",
+        "power",
+        "shields",
+        "health",
+        "master_mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "raw_name": { "type": ["string", "null"] },
+        "class_name": { "type": "string" },
+        "manufacturer": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": ["UNSPECIFIED", "SPACESHIP", "GROUND", "GRAVLEV", "BOAT"]
+        },
+        "lights_enabled": { "type": "boolean" },
+        "doors": {
+          "oneOf": [{ "$ref": "#/$defs/VehicleDoorState" }, { "type": "null" }]
+        },
+        "annunciators": {
+          "oneOf": [{ "$ref": "#/$defs/VehicleAnnunciator" }, { "type": "null" }]
+        },
+        "flight": {
+          "oneOf": [{ "$ref": "#/$defs/VehicleFlight" }, { "type": "null" }]
+        },
+        "power": {
+          "oneOf": [{ "$ref": "#/$defs/VehiclePowerState" }, { "type": "null" }]
+        },
+        "shields": {
+          "oneOf": [{ "$ref": "#/$defs/VehicleShields" }, { "type": "null" }]
+        },
+        "health": {
+          "oneOf": [{ "$ref": "#/$defs/UnitRatio" }, { "type": "null" }]
+        },
+        "master_mode": {
+          "oneOf": [{ "$ref": "#/$defs/VehicleMasterModeState" }, { "type": "null" }]
+        }
+      }
+    },
+    "VehicleFrame": {
+      "type": "object",
+      "required": ["state"],
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "oneOf": [{ "$ref": "#/$defs/VehicleState" }, { "type": "null" }]
+        }
+      }
+    },
+    "WeaponsSettings": {
+      "type": "object",
+      "required": [
+        "fallback_convergence_distance",
+        "magnified_ui",
+        "precision_lines",
+        "staggered_fire",
+        "use_lag_pips",
+        "use_single_pips",
+        "use_fading_pips",
+        "gimbals_locked"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "fallback_convergence_distance": { "type": "boolean" },
+        "magnified_ui": { "type": "boolean" },
+        "precision_lines": { "type": "boolean" },
+        "staggered_fire": { "type": "boolean" },
+        "use_lag_pips": { "type": "boolean" },
+        "use_single_pips": { "type": "boolean" },
+        "use_fading_pips": { "type": "boolean" },
+        "gimbals_locked": { "type": "boolean" }
+      }
+    },
+    "WeaponState": {
+      "type": "object",
+      "required": ["name", "is_powered", "ready_to_fire", "contained_in_preset"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "raw_name": { "type": ["string", "null"] },
+        "is_powered": { "type": "boolean" },
+        "ready_to_fire": { "type": "boolean" },
+        "contained_in_preset": { "type": "boolean" }
+      }
+    },
+    "CountermeasureItem": {
+      "type": "object",
+      "required": ["type", "amount"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["UNSPECIFIED", "DECOY", "NOISE"]
+        },
+        "amount": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "WeaponsFrame": {
+      "type": "object",
+      "required": ["settings", "preset_index", "preset_name", "weapons", "countermeasures"],
+      "additionalProperties": false,
+      "properties": {
+        "settings": {
+          "oneOf": [{ "$ref": "#/$defs/WeaponsSettings" }, { "type": "null" }]
+        },
+        "preset_index": { "type": "integer", "minimum": 0 },
+        "preset_name": { "type": "string" },
+        "weapons": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/WeaponState" }
+        },
+        "countermeasures": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/CountermeasureItem" }
+        }
+      }
+    },
+    "GameEventItem": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "UNSPECIFIED",
+            "ACTOR_SPAWN",
+            "ACTOR_DEAD",
+            "ACTOR_ENTER_SEAT",
+            "ACTOR_LEAVE_SEAT",
+            "ACTOR_RESPAWN",
+            "ACTOR_DOWNED"
+          ]
+        }
+      }
+    },
+    "EventsFrame": {
+      "type": "object",
+      "required": ["events"],
+      "additionalProperties": false,
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/GameEventItem" }
+        }
+      }
+    },
+    "ActorVitals": {
+      "type": "object",
+      "required": [
+        "health",
+        "oxygen",
+        "hunger",
+        "thirst",
+        "body_temperature",
+        "heart_rate",
+        "gravity",
+        "pressure",
+        "intoxication_level"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "health": { "$ref": "#/$defs/Gauge" },
+        "oxygen": { "$ref": "#/$defs/Gauge" },
+        "hunger": { "$ref": "#/$defs/Gauge" },
+        "thirst": { "$ref": "#/$defs/Gauge" },
+        "body_temperature": { "$ref": "#/$defs/Gauge" },
+        "heart_rate": { "type": "number" },
+        "gravity": { "type": "number" },
+        "pressure": { "type": "number" },
+        "intoxication_level": { "type": "integer" }
+      }
+    },
+    "ActorState": {
+      "type": "object",
+      "required": ["locomotion", "crew_role", "seat_name", "uec_balance"],
+      "additionalProperties": false,
+      "properties": {
+        "locomotion": {
+          "type": "string",
+          "enum": ["UNSPECIFIED", "ON_FOOT", "EVA", "SEATED"]
+        },
+        "crew_role": {
+          "type": "string",
+          "enum": ["UNSPECIFIED", "PILOT", "GUNNER", "CREW"]
+        },
+        "seat_name": { "type": "string" },
+        "uec_balance": { "type": ["integer", "null"] }
+      }
+    },
+    "ActorEnvironment": {
+      "type": "object",
+      "required": [
+        "external_temperature",
+        "ambient_radiation_rate",
+        "breathable_atmosphere"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "external_temperature": { "type": ["number", "null"] },
+        "ambient_radiation_rate": { "type": "number" },
+        "breathable_atmosphere": { "type": "boolean" }
+      }
+    },
+    "ActorFrame": {
+      "type": "object",
+      "required": ["vitals", "state", "environment"],
+      "additionalProperties": false,
+      "properties": {
+        "vitals": {
+          "oneOf": [{ "$ref": "#/$defs/ActorVitals" }, { "type": "null" }]
+        },
+        "state": {
+          "oneOf": [{ "$ref": "#/$defs/ActorState" }, { "type": "null" }]
+        },
+        "environment": {
+          "oneOf": [{ "$ref": "#/$defs/ActorEnvironment" }, { "type": "null" }]
+        }
+      }
+    },
+    "AxisFeedback": {
+      "type": "object",
+      "required": ["resistance", "damping"],
+      "additionalProperties": false,
+      "properties": {
+        "resistance": { "type": "number" },
+        "damping": { "type": "number" }
+      }
+    },
+    "FeedbackAxes": {
+      "type": "object",
+      "required": ["x", "y", "z"],
+      "additionalProperties": false,
+      "properties": {
+        "x": { "$ref": "#/$defs/AxisFeedback" },
+        "y": { "$ref": "#/$defs/AxisFeedback" },
+        "z": { "$ref": "#/$defs/AxisFeedback" }
+      }
+    },
+    "ForceFeedbackFrame": {
+      "type": "object",
+      "required": ["angular", "linear", "gunfire", "stick_shaker"],
+      "additionalProperties": false,
+      "properties": {
+        "angular": {
+          "oneOf": [{ "$ref": "#/$defs/FeedbackAxes" }, { "type": "null" }]
+        },
+        "linear": {
+          "oneOf": [{ "$ref": "#/$defs/FeedbackAxes" }, { "type": "null" }]
+        },
+        "gunfire": { "type": "number" },
+        "stick_shaker": { "type": "number" }
+      }
+    },
+    "TurretFrame": {
+      "type": "object",
+      "required": ["light_amplification"],
+      "additionalProperties": false,
+      "properties": {
+        "light_amplification": { "type": "boolean" }
+      }
+    },
+    "TelemetryPayload": {
+      "type": "object",
+      "required": [
+        "source_mode",
+        "patch_mode",
+        "frame_seq",
+        "game_spawned",
+        "changed_groups",
+        "vehicle",
+        "weapons",
+        "events",
+        "actor",
+        "force_feedback",
+        "turret",
+        "raw"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source_mode": { "$ref": "#/$defs/SourceMode" },
+        "patch_mode": { "$ref": "#/$defs/PatchMode" },
+        "frame_seq": { "type": "integer", "minimum": 0 },
+        "game_spawned": { "type": "boolean" },
+        "changed_groups": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "vehicle.state",
+              "vehicle.instruments",
+              "weapons",
+              "events",
+              "actor.vitals",
+              "actor.state",
+              "actor.environment",
+              "force_feedback",
+              "turret"
+            ]
+          }
+        },
+        "vehicle": {
+          "oneOf": [{ "$ref": "#/$defs/VehicleFrame" }, { "type": "null" }]
+        },
+        "weapons": {
+          "oneOf": [{ "$ref": "#/$defs/WeaponsFrame" }, { "type": "null" }]
+        },
+        "events": {
+          "oneOf": [{ "$ref": "#/$defs/EventsFrame" }, { "type": "null" }]
+        },
+        "actor": {
+          "oneOf": [{ "$ref": "#/$defs/ActorFrame" }, { "type": "null" }]
+        },
+        "force_feedback": {
+          "oneOf": [{ "$ref": "#/$defs/ForceFeedbackFrame" }, { "type": "null" }]
+        },
+        "turret": {
+          "oneOf": [{ "$ref": "#/$defs/TurretFrame" }, { "type": "null" }]
+        },
+        "raw": {
+          "type": ["object", "null"]
+        }
+      }
+    },
+    "CommandPayload": {
+      "type": "object",
+      "required": [
+        "request_id",
+        "kind",
+        "action_name",
+        "hold_ms",
+        "control",
+        "source_entity"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "type": "string", "minLength": 1 },
+        "kind": {
+          "type": "string",
+          "enum": ["game_action", "bridge_control"]
+        },
+        "action_name": { "type": ["string", "null"] },
+        "hold_ms": { "type": ["integer", "null"], "minimum": 0 },
+        "control": { "type": ["string", "object", "null"] },
+        "source_entity": { "type": ["string", "null"] }
+      }
+    },
+    "CommandAckPayload": {
+      "type": "object",
+      "required": [
+        "request_id",
+        "kind",
+        "action_name",
+        "accepted",
+        "status",
+        "message"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "type": "string", "minLength": 1 },
+        "kind": {
+          "type": "string",
+          "enum": ["game_action", "bridge_control"]
+        },
+        "action_name": { "type": ["string", "null"] },
+        "accepted": { "type": "boolean" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "OK",
+            "UNKNOWN_ACTION",
+            "MAP_INACTIVE",
+            "RATE_LIMITED",
+            "FAILED",
+            "HOLD_NOT_ALLOWED",
+            "FILTERED",
+            "REJECTED_BLOCKED",
+            "REJECTED_NOT_ALLOWLISTED",
+            "REJECTED_DISABLED_BY_USER",
+            "UNSUPPORTED_PATCH_MODE",
+            "GAME_DISCONNECTED"
+          ]
+        },
+        "message": { "type": "string" }
+      }
+    },
+    "StatusPayload": {
+      "type": "object",
+      "required": [
+        "game_connected",
+        "game_spawned",
+        "patch_mode",
+        "actions_supported",
+        "reconnect_attempt",
+        "next_retry_seconds",
+        "error_code",
+        "message"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "game_connected": { "type": "boolean" },
+        "game_spawned": { "type": "boolean" },
+        "patch_mode": { "$ref": "#/$defs/PatchMode" },
+        "actions_supported": { "type": "boolean" },
+        "reconnect_attempt": { "type": "integer", "minimum": 0 },
+        "next_retry_seconds": { "type": ["number", "null"], "minimum": 0 },
+        "error_code": { "type": ["string", "null"] },
+        "message": { "type": ["string", "null"] }
+      }
+    },
+    "PingPongPayload": {
+      "type": "object",
+      "required": ["nonce"],
+      "additionalProperties": false,
+      "properties": {
+        "nonce": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

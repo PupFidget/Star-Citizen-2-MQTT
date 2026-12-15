@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sc-bridge"
+version = "1.0.0"
+description = "Star Citizen Local Telemetry PC Collector Bridge"
+requires-python = ">=3.12"
+dependencies = [
+    "grpcio>=1.66.0",
+    "protobuf>=5.27.0",
+    "websockets>=13.0",
+    "paho-mqtt>=2.1.0",
+    "jsonschema>=4.23.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "grpcio-tools>=1.66.0",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+]
+
+[project.scripts]
+sc-bridge = "sc_bridge.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["sc_bridge*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]

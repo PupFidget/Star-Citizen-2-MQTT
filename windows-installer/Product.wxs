@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <Package Name="Star Citizen Telemetry Bridge"
+           Manufacturer="Star Citizen Telemetry Contributors"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="{6B8C9F2A-3D4E-4F11-9A2B-8C7D6E5F4A3B}"
+           Scope="perUser"
+           Language="1033">
+
+    <SummaryInformation Description="Windows 11 GUI and local telemetry collector bridge for Star Citizen to Home Assistant MQTT." />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon.ico" SourceFile="$(var.RepoRoot)\windows-app\src\StarCitizenTelemetryBridge.App\Assets\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPCOMMENTS" Value="Star Citizen Local Telemetry to Home Assistant MQTT Bridge" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <!-- Close running tray app and Python worker before upgrade or uninstall -->
+    <util:CloseApplication Id="CloseBridgeApp"
+                           Target="StarCitizenTelemetryBridge.exe"
+                           CloseMessage="yes"
+                           RebootPrompt="no" />
+    <util:CloseApplication Id="CloseWorkerApp"
+                           Target="sc-bridge-worker.exe"
+                           CloseMessage="no"
+                           TerminateProcess="1"
+                           RebootPrompt="no" />
+
+    <!-- Per-user directory structure: %LocalAppData%\Programs\StarCitizenTelemetryBridge -->
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsLocalFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="StarCitizenTelemetryBridge" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="Star Citizen Telemetry Bridge" />
+    </StandardDirectory>
+
+    <!-- WiX UI configuration -->
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+    <ui:WixUI Id="WixUI_InstallDir" />
+
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch Star Citizen Telemetry Bridge" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <SetProperty Id="WixShellExecTarget" Value="[INSTALLFOLDER]StarCitizenTelemetryBridge.exe" After="CostFinalize" />
+    <CustomAction Id="LaunchApplication"
+                  BinaryRef="Wix4UtilCA_X86"
+                  DllEntry="WixShellExec"
+                  Impersonate="yes" />
+    <UI>
+      <Publish Dialog="ExitDialog"
+               Control="Finish"
+               Event="DoAction"
+               Value="LaunchApplication"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed" />
+    </UI>
+
+    <!-- HarvestedStagingFiles ComponentGroup is generated in obj\HarvestedFiles.g.wxs -->
+
+    <ComponentGroup Id="ShortcutsAndRegistry">
+      <Component Id="StartMenuShortcut" Directory="ApplicationProgramsFolder" Guid="{A1B2C3D4-5E6F-4789-9ABC-112233445566}">
+        <Shortcut Id="ApplicationStartMenuShortcut"
+                  Name="Star Citizen Telemetry Bridge"
+                  Description="Configure and run the Star Citizen Telemetry Bridge"
+                  Target="[INSTALLFOLDER]StarCitizenTelemetryBridge.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="AppIcon.ico" />
+        <RemoveFolder Id="CleanAppMenuFolder" On="uninstall" />
+        <RegistryValue Root="HKCU"
+                       Key="Software\StarCitizenTelemetryBridge"
+                       Name="Installed"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+
+      <Component Id="CleanStartupAndFolders" Directory="INSTALLFOLDER" Guid="{B2C3D4E5-6F70-489A-ABCD-223344556677}">
+        <RemoveRegistryValue Root="HKCU"
+                             Key="Software\Microsoft\Windows\CurrentVersion\Run"
+                             Name="StarCitizenTelemetryBridge" />
+        <RemoveFolder Id="CleanProgramsLocalFolder" Directory="ProgramsLocalFolder" On="uninstall" />
+        <RemoveFolder Id="CleanInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+        <RegistryValue Root="HKCU"
+                       Key="Software\StarCitizenTelemetryBridge"
+                       Name="InstallFolder"
+                       Type="string"
+                       Value="[INSTALLFOLDER]"
+                       KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="ProductFeature" Title="Star Citizen Telemetry Bridge" Level="1">
+      <ComponentGroupRef Id="HarvestedStagingFiles" />
+      <ComponentGroupRef Id="ShortcutsAndRegistry" />
+    </Feature>
+  </Package>
+</Wix>

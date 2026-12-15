@@ -1,0 +1,72 @@
+<Page
+    x:Class="StarCitizenTelemetryBridge.App.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="App Settings">
+    <ScrollViewer Padding="24,16">
+        <StackPanel MaxWidth="900">
+            <ui:TextBlock Margin="0,0,0,4" FontTypography="Title" Text="Application Settings" />
+            <ui:TextBlock
+                Margin="0,0,0,16"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Text="Configure Windows startup integration, system tray behavior, and appearance." />
+
+            <ui:CardControl
+                Margin="0,0,0,10"
+                Icon="{ui:SymbolIcon ArrowUpCircle24}"
+                ToolTip="Adds a per-user Windows Startup entry (HKCU\...\Run) to start minimized to the System Tray at login.">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Start with Windows (Minimized to Tray)" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="Automatically starts the telemetry bridge when you sign in to Windows." />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch IsChecked="{Binding StartWithWindows, Mode=TwoWay}" />
+            </ui:CardControl>
+
+            <ui:CardControl
+                Margin="0,0,0,10"
+                Icon="{ui:SymbolIcon Window24}"
+                ToolTip="Keep the telemetry bridge running in the System Tray when you close the configuration window.">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Minimize to System Tray on Close" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="Use the System Tray icon menu to Exit completely." />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch IsChecked="{Binding MinimizeToTrayOnClose, Mode=TwoWay}" />
+            </ui:CardControl>
+
+            <ui:CardControl Margin="0,0,0,18" Icon="{ui:SymbolIcon DarkTheme24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="BodyStrong" Text="App Theme" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="Follows Windows 11 Light/Dark mode and system accent color by default." />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ComboBox
+                    Width="130"
+                    ItemsSource="{Binding ThemeOptions}"
+                    SelectedItem="{Binding ThemePreference, Mode=TwoWay}" />
+            </ui:CardControl>
+
+            <ui:TextBlock Margin="0,0,0,8" FontTypography="Subtitle" Text="About &amp; Security Guarantees" />
+            <ui:InfoBar
+                Title="Star Citizen Telemetry Bridge v1.0.0 (Contract v1.1.0)"
+                IsClosable="False"
+                IsOpen="True"
+                Message="Non-invasive local gRPC client (127.0.0.1:2942) only — never reads/writes Star Citizen memory, injects DLLs, or emits synthetic keyboard/mouse input. Secrets are encrypted at rest with Windows DPAPI (CurrentUser) and never passed on command-line arguments."
+                Severity="Informational" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

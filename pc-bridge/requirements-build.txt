@@ -1,0 +1,3 @@
+# Pinned build & security-audit tooling (kept separate from runtime requirements.txt)
+pyinstaller==6.22.3
+pip-audit==2.10.1

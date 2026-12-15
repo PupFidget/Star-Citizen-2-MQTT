@@ -65,7 +65,8 @@ public static class NetworkDiagnosticsService
         string wsUrl,
         string? bearerToken,
         string? caCertPath = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        TimeSpan? timeout = null)
     {
         if (!Uri.TryCreate(wsUrl, UriKind.Absolute, out var uri) ||
             (uri.Scheme != "ws" && uri.Scheme != "wss"))
@@ -99,6 +100,10 @@ public static class NetworkDiagnosticsService
         using var ws = new ClientWebSocket();
         ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(5);
         ws.Options.CollectHttpResponseDetails = true;
+        if (IsLoopbackHost(uri.Host))
+        {
+            ws.Options.Proxy = null;
+        }
         if (!string.IsNullOrWhiteSpace(bearerToken))
         {
             ws.Options.SetRequestHeader("Authorization", $"Bearer {bearerToken}");
@@ -123,7 +128,7 @@ public static class NetworkDiagnosticsService
         }
 
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        linkedCts.CancelAfter(TimeSpan.FromSeconds(6));
+        linkedCts.CancelAfter(timeout ?? TimeSpan.FromSeconds(10));
         try
         {
             await ws.ConnectAsync(uri, linkedCts.Token);
@@ -131,7 +136,8 @@ public static class NetworkDiagnosticsService
             {
                 try
                 {
-                    await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Connection test OK", CancellationToken.None);
+                    using var closeCts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                    await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Connection test OK", closeCts.Token);
                 }
                 catch
                 {

@@ -275,7 +275,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private void UpdateConnectionPreviews()
     {
         var scheme = string.Equals(WsScheme, "wss", StringComparison.OrdinalIgnoreCase) ? "wss" : "ws";
-        var host = string.IsNullOrWhiteSpace(HaHost) ? "<HA_PI_HOST>" : HaHost.Trim();
+        var host = string.IsNullOrWhiteSpace(HaHost) ? "<HA_HOST>" : HaHost.Trim();
         var port = WsPort is >= 1 and <= 65535 ? WsPort : 8765;
         WsPreviewUrl = $"{scheme}://{host}:{port}/ws";
         EvaluatePlainWsWarning();

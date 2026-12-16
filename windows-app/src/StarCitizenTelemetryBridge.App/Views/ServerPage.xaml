@@ -20,7 +20,7 @@
             <ui:TextBlock
                 Margin="0,0,0,16"
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                Text="Configure Star Citizen's local gRPC telemetry server and your Raspberry Pi 5 Home Assistant App connection."
+                Text="Configure Star Citizen's local gRPC telemetry server and your Home Assistant App connection."
                 TextWrapping="Wrap" />
 
             <!-- Section 1: Star Citizen gRPC Client Server -->
@@ -28,7 +28,8 @@
                 Margin="0,0,0,8"
                 FontTypography="Subtitle"
                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                Text="Star Citizen Local gRPC Server (127.0.0.1:2942)" />
+                Text="Star Citizen Local gRPC Server (127.0.0.1:2942)"
+                TextWrapping="Wrap" />
 
             <ui:CardControl
                 Margin="0,0,0,6"
@@ -36,11 +37,12 @@
                 ToolTip="Sets GRPC_CLIENT_SERVER_ENABLED=true in your Windows user environment (HKCU\Environment) for LIVE 4.x read-only telemetry. No admin privileges required.">
                 <ui:CardControl.Header>
                     <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="Enable gRPC Client Server (LIVE 4.x Env Var)" />
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Enable gRPC Client Server (LIVE 4.x Env Var)" TextWrapping="Wrap" />
                         <ui:TextBlock
                             FontTypography="Caption"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Manages HKCU\Environment\GRPC_CLIENT_SERVER_ENABLED and notifies newly launched apps." />
+                            Text="Manages HKCU\Environment\GRPC_CLIENT_SERVER_ENABLED and notifies newly launched apps."
+                            TextWrapping="Wrap" />
                     </StackPanel>
                 </ui:CardControl.Header>
                 <ui:ToggleSwitch
@@ -63,9 +65,11 @@
                     </Grid.ColumnDefinitions>
                     <ui:TextBlock
                         Grid.Column="0"
+                        Margin="0,0,12,0"
                         VerticalAlignment="Center"
                         FontTypography="Caption"
-                        Text="{Binding GrpcConfigStatusLine}" />
+                        Text="{Binding GrpcConfigStatusLine}"
+                        TextWrapping="Wrap" />
                     <ui:Button
                         Grid.Column="1"
                         Appearance="Secondary"
@@ -87,11 +91,12 @@
             <ui:CardExpander Margin="0,0,0,18" Icon="{ui:SymbolIcon DocumentSettings20}" IsExpanded="False">
                 <ui:CardExpander.Header>
                     <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="5.0 PTU Telemetry &amp; Actions (USER.cfg)" />
+                        <ui:TextBlock FontTypography="BodyStrong" Text="5.0 PTU Telemetry &amp; Actions (USER.cfg)" TextWrapping="Wrap" />
                         <ui:TextBlock
                             FontTypography="Caption"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Safely edits USER.cfg (with USER.cfg.bak backup) to enable 5.0 telemetry and safe action RPCs." />
+                            Text="Safely edits USER.cfg (with USER.cfg.bak backup) to enable 5.0 telemetry and safe action RPCs."
+                            TextWrapping="Wrap" />
                     </StackPanel>
                 </ui:CardExpander.Header>
                 <StackPanel Margin="0,6,0,0">
@@ -117,14 +122,14 @@
 
                     <ui:CardControl Margin="0,0,0,8">
                         <ui:CardControl.Header>
-                            <ui:TextBlock Text="server.game.telemetry.enabled = 1" />
+                            <ui:TextBlock Text="server.game.telemetry.enabled = 1" TextWrapping="Wrap" />
                         </ui:CardControl.Header>
                         <ui:ToggleSwitch IsChecked="{Binding PtuTelemetryEnabled, Mode=TwoWay}" ToolTip="Enables local gRPC telemetry server in 5.0 PTU USER.cfg." />
                     </ui:CardControl>
 
                     <ui:CardControl Margin="0,0,0,10">
                         <ui:CardControl.Header>
-                            <ui:TextBlock Text="server.game.telemetry.trigger.actions.enabled = 1" />
+                            <ui:TextBlock Text="server.game.telemetry.trigger.actions.enabled = 1" TextWrapping="Wrap" />
                         </ui:CardControl.Header>
                         <ui:ToggleSwitch IsChecked="{Binding PtuActionsEnabled, Mode=TwoWay}" ToolTip="Enables safe 5.0 TriggerGameAction RPCs in USER.cfg." />
                     </ui:CardControl>
@@ -143,7 +148,8 @@
                 Margin="0,0,0,8"
                 FontTypography="Subtitle"
                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                Text="Home Assistant App Connection" />
+                Text="Home Assistant App Connection"
+                TextWrapping="Wrap" />
 
             <ui:InfoBar
                 Title="Unencrypted LAN WebSocket (ws://)"
@@ -153,109 +159,182 @@
                 Message="Connecting over ws:// sends telemetry and your Bearer Token unencrypted across your LAN. This is fine on a trusted private home network; switch to wss:// with TLS certificates on the HA App if connecting across untrusted networks."
                 Severity="Warning" />
 
-            <ui:CardControl Margin="0,0,0,8" Icon="{ui:SymbolIcon Globe24}">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="Home Assistant Host &amp; Port" />
-                        <ui:TextBlock
-                            FontTypography="Caption"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="{Binding WsPreviewUrl}" />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <StackPanel Orientation="Horizontal">
-                    <ComboBox
-                        Width="82"
-                        Margin="0,0,8,0"
-                        ItemsSource="{Binding WsSchemes}"
-                        SelectedItem="{Binding WsScheme, Mode=TwoWay}"
-                        ToolTip="Choose ws for plain LAN or wss for TLS-encrypted WebSocket." />
-                    <ui:TextBox
-                        Width="210"
-                        Margin="0,0,8,0"
-                        PlaceholderText="homeassistant.local or Pi IP"
-                        Text="{Binding HaHost, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        ToolTip="Hostname or LAN IP of your Raspberry Pi 5 running Home Assistant OS." />
-                    <ui:NumberBox
-                        Width="125"
-                        ClearButtonEnabled="False"
-                        Maximum="65535"
-                        Minimum="1"
-                        SpinButtonPlacementMode="Inline"
-                        ToolTip="WebSocket port configured in the Star Citizen Telemetry HA App (default: 8765)."
-                        Value="{Binding WsPort, Mode=TwoWay}" />
-                </StackPanel>
-            </ui:CardControl>
-
-            <ui:CardControl
+            <Border
                 Margin="0,0,0,8"
-                Icon="{ui:SymbolIcon Certificate24}"
-                ToolTip="Optional PEM CA certificate for verifying self-signed or local Home Assistant TLS certificates when using wss://.">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="Custom CA Certificate (Optional for wss://)" />
-                        <ui:TextBlock
-                            FontTypography="Caption"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Leave blank to use Windows trusted root certificates." />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <StackPanel Orientation="Horizontal">
-                    <ui:TextBox
-                        Width="240"
-                        Margin="0,0,8,0"
-                        PlaceholderText="Path to ca.pem (optional)"
-                        Text="{Binding WsCaCertPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                    <ui:Button
-                        Click="BrowseCaCert_Click"
-                        Content="Browse..."
-                        Icon="{ui:SymbolIcon Document24}" />
+                Padding="16,14"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8">
+                <StackPanel>
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon
+                            Grid.Column="0"
+                            Margin="0,2,14,0"
+                            VerticalAlignment="Top"
+                            FontSize="22"
+                            Symbol="Globe24" />
+                        <StackPanel Grid.Column="1">
+                            <ui:TextBlock
+                                FontTypography="BodyStrong"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                Text="Home Assistant Host &amp; Port"
+                                TextWrapping="Wrap" />
+                            <ui:TextBlock
+                                FontTypography="Caption"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{Binding WsPreviewUrl}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                    <WrapPanel>
+                        <ComboBox
+                            Width="82"
+                            Margin="0,0,8,6"
+                            ItemsSource="{Binding WsSchemes}"
+                            SelectedItem="{Binding WsScheme, Mode=TwoWay}"
+                            ToolTip="Choose ws for plain LAN or wss for TLS-encrypted WebSocket." />
+                        <ui:TextBox
+                            Width="220"
+                            Margin="0,0,8,6"
+                            PlaceholderText="Home Assistant IP"
+                            Text="{Binding HaHost, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            ToolTip="Hostname or LAN IP of your Home Assistant host." />
+                        <ui:NumberBox
+                            Width="150"
+                            Margin="0,0,0,6"
+                            ClearButtonEnabled="False"
+                            MaxDecimalPlaces="0"
+                            Maximum="65535"
+                            Minimum="1"
+                            SpinButtonPlacementMode="Inline"
+                            ToolTip="WebSocket port configured in the Star Citizen 2 MQTT HA App (default: 8765)."
+                            Value="{Binding WsPort, Mode=TwoWay}" />
+                    </WrapPanel>
                 </StackPanel>
-            </ui:CardControl>
+            </Border>
 
-            <ui:CardControl
-                Margin="0,0,0,10"
-                Icon="{ui:SymbolIcon Key24}"
-                ToolTip="Shared secret token. Must match the exact ws_token configured in your Home Assistant App options.">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="Bearer Token" />
-                        <ui:TextBlock
-                            FontTypography="Caption"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Stored encrypted with Windows DPAPI (CurrentUser); never passed on command-line arguments." />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <StackPanel Orientation="Horizontal">
-                    <ui:PasswordBox
-                        Width="220"
-                        Margin="0,0,8,0"
-                        Password="{Binding WsToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        PlaceholderText="Paste or generate token"
-                        Visibility="{Binding RevealToken, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}" />
-                    <ui:TextBox
-                        Width="220"
-                        Margin="0,0,8,0"
-                        Text="{Binding WsToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        Visibility="{Binding RevealToken, Converter={StaticResource BoolToVis}}" />
-                    <ToggleButton
-                        Margin="0,0,6,0"
-                        Content="Reveal"
-                        IsChecked="{Binding RevealToken, Mode=TwoWay}"
-                        ToolTip="Temporarily show or mask the Bearer Token." />
-                    <ui:Button
-                        Margin="0,0,6,0"
-                        Command="{Binding GenerateBearerTokenCommand}"
-                        Content="Generate"
-                        Icon="{ui:SymbolIcon Sparkle24}"
-                        ToolTip="Generate a cryptographically random 256-bit Bearer Token." />
-                    <ui:Button
-                        Command="{Binding CopyBearerTokenCommand}"
-                        Content="Copy"
-                        Icon="{ui:SymbolIcon Copy24}"
-                        ToolTip="Copy token to paste into the Home Assistant App ws_token field." />
+            <Border
+                Margin="0,0,0,8"
+                Padding="16,14"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                ToolTip="Optional PEM CA certificate for verifying self-signed or local Home Assistant TLS certificates when using wss://.">
+                <StackPanel>
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon
+                            Grid.Column="0"
+                            Margin="0,2,14,0"
+                            VerticalAlignment="Top"
+                            FontSize="22"
+                            Symbol="Certificate24" />
+                        <StackPanel Grid.Column="1">
+                            <ui:TextBlock
+                                FontTypography="BodyStrong"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                Text="Custom CA Certificate (Optional for wss://)"
+                                TextWrapping="Wrap" />
+                            <ui:TextBlock
+                                FontTypography="Caption"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="Leave blank to use Windows trusted root certificates."
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ui:TextBox
+                            Grid.Column="0"
+                            Margin="0,0,8,0"
+                            PlaceholderText="Path to ca.pem (optional)"
+                            Text="{Binding WsCaCertPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <ui:Button
+                            Grid.Column="1"
+                            Click="BrowseCaCert_Click"
+                            Content="Browse..."
+                            Icon="{ui:SymbolIcon Document24}" />
+                    </Grid>
                 </StackPanel>
-            </ui:CardControl>
+            </Border>
+
+            <Border
+                Margin="0,0,0,10"
+                Padding="16,14"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                ToolTip="Shared secret token. Must match the exact ws_token configured in your Home Assistant App options.">
+                <StackPanel>
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon
+                            Grid.Column="0"
+                            Margin="0,2,14,0"
+                            VerticalAlignment="Top"
+                            FontSize="22"
+                            Symbol="Key24" />
+                        <StackPanel Grid.Column="1">
+                            <ui:TextBlock
+                                FontTypography="BodyStrong"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                Text="Bearer Token"
+                                TextWrapping="Wrap" />
+                            <ui:TextBlock
+                                FontTypography="Caption"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="Stored encrypted with Windows DPAPI (CurrentUser); never passed on command-line arguments."
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                    <WrapPanel>
+                        <ui:PasswordBox
+                            Width="240"
+                            Margin="0,0,8,6"
+                            Password="{Binding WsToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            PlaceholderText="Paste or generate token"
+                            Visibility="{Binding RevealToken, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}" />
+                        <ui:TextBox
+                            Width="240"
+                            Margin="0,0,8,6"
+                            Text="{Binding WsToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            Visibility="{Binding RevealToken, Converter={StaticResource BoolToVis}}" />
+                        <ToggleButton
+                            Margin="0,0,6,6"
+                            Content="Reveal"
+                            IsChecked="{Binding RevealToken, Mode=TwoWay}"
+                            ToolTip="Temporarily show or mask the Bearer Token." />
+                        <ui:Button
+                            Margin="0,0,6,6"
+                            Command="{Binding GenerateBearerTokenCommand}"
+                            Content="Generate"
+                            Icon="{ui:SymbolIcon Sparkle24}"
+                            ToolTip="Generate a cryptographically random 256-bit Bearer Token." />
+                        <ui:Button
+                            Margin="0,0,0,6"
+                            Command="{Binding CopyBearerTokenCommand}"
+                            Content="Copy"
+                            Icon="{ui:SymbolIcon Copy24}"
+                            ToolTip="Copy token to paste into the Home Assistant App ws_token field." />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
 
             <StackPanel Margin="0,0,0,12" Orientation="Horizontal">
                 <ui:Button
@@ -279,17 +358,18 @@
             <ui:CardExpander Margin="0,0,0,20" Icon="{ui:SymbolIcon Settings24}" IsExpanded="False">
                 <ui:CardExpander.Header>
                     <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="Advanced Transport &amp; Direct MQTT" />
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Advanced Transport &amp; Direct MQTT" TextWrapping="Wrap" />
                         <ui:TextBlock
                             FontTypography="Caption"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Optional standalone MQTT publishing mode or custom local gRPC target." />
+                            Text="Optional standalone MQTT publishing mode or custom local gRPC target."
+                            TextWrapping="Wrap" />
                     </StackPanel>
                 </ui:CardExpander.Header>
                 <StackPanel Margin="0,6,0,0">
                     <ui:CardControl Margin="0,0,0,8">
                         <ui:CardControl.Header>
-                            <ui:TextBlock Text="Transport Mode" />
+                            <ui:TextBlock Text="Transport Mode" TextWrapping="Wrap" />
                         </ui:CardControl.Header>
                         <ComboBox
                             Width="130"
@@ -298,63 +378,84 @@
                             ToolTip="ws (recommended, via HA App), mqtt (direct to Mosquitto), or both." />
                     </ui:CardControl>
 
-                    <ui:CardControl Margin="0,0,0,8">
-                        <ui:CardControl.Header>
-                            <ui:TextBlock Text="Direct MQTT Broker (Host / Port / TLS)" />
-                        </ui:CardControl.Header>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:TextBox
-                                Width="180"
-                                Margin="0,0,8,0"
-                                PlaceholderText="MQTT Host"
-                                Text="{Binding MqttHost, Mode=TwoWay}" />
-                            <ui:NumberBox
-                                Width="120"
-                                Margin="0,0,8,0"
-                                ClearButtonEnabled="False"
-                                Maximum="65535"
-                                Minimum="1"
-                                Value="{Binding MqttPort, Mode=TwoWay}" />
-                            <CheckBox Content="TLS" IsChecked="{Binding MqttSsl, Mode=TwoWay}" />
+                    <Border
+                        Margin="0,0,0,8"
+                        Padding="14,12"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6">
+                        <StackPanel>
+                            <ui:TextBlock Margin="0,0,0,8" FontTypography="BodyStrong" Text="Direct MQTT Broker (Host / Port / TLS)" TextWrapping="Wrap" />
+                            <WrapPanel>
+                                <ui:TextBox
+                                    Width="200"
+                                    Margin="0,0,8,6"
+                                    PlaceholderText="MQTT Host"
+                                    Text="{Binding MqttHost, Mode=TwoWay}" />
+                                <ui:NumberBox
+                                    Width="150"
+                                    Margin="0,0,8,6"
+                                    ClearButtonEnabled="False"
+                                    MaxDecimalPlaces="0"
+                                    Maximum="65535"
+                                    Minimum="1"
+                                    Value="{Binding MqttPort, Mode=TwoWay}" />
+                                <CheckBox Margin="0,4,0,6" Content="TLS" IsChecked="{Binding MqttSsl, Mode=TwoWay}" />
+                            </WrapPanel>
                         </StackPanel>
-                    </ui:CardControl>
+                    </Border>
 
-                    <ui:CardControl Margin="0,0,0,8">
-                        <ui:CardControl.Header>
-                            <ui:TextBlock Text="Direct MQTT Credentials" />
-                        </ui:CardControl.Header>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:TextBox
-                                Width="150"
-                                Margin="0,0,8,0"
-                                PlaceholderText="Username"
-                                Text="{Binding MqttUser, Mode=TwoWay}" />
-                            <ui:PasswordBox
-                                Width="170"
-                                Password="{Binding MqttPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                PlaceholderText="Password" />
+                    <Border
+                        Margin="0,0,0,8"
+                        Padding="14,12"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6">
+                        <StackPanel>
+                            <ui:TextBlock Margin="0,0,0,8" FontTypography="BodyStrong" Text="Direct MQTT Credentials" TextWrapping="Wrap" />
+                            <WrapPanel>
+                                <ui:TextBox
+                                    Width="180"
+                                    Margin="0,0,8,6"
+                                    PlaceholderText="Username"
+                                    Text="{Binding MqttUser, Mode=TwoWay}" />
+                                <ui:PasswordBox
+                                    Width="200"
+                                    Margin="0,0,0,6"
+                                    Password="{Binding MqttPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    PlaceholderText="Password" />
+                            </WrapPanel>
                         </StackPanel>
-                    </ui:CardControl>
+                    </Border>
 
-                    <ui:CardControl>
-                        <ui:CardControl.Header>
-                            <ui:TextBlock Text="Local gRPC Target &amp; Spawn Guard (seconds)" />
-                        </ui:CardControl.Header>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:TextBox
-                                Width="160"
-                                Margin="0,0,8,0"
-                                Text="{Binding GrpcTarget, Mode=TwoWay}"
-                                ToolTip="Default Star Citizen gRPC endpoint: 127.0.0.1:2942" />
-                            <ui:NumberBox
-                                Width="125"
-                                ClearButtonEnabled="False"
-                                Maximum="120"
-                                Minimum="3"
-                                ToolTip="Seconds without frames before marking pilot/ship unavailable (menu guard)."
-                                Value="{Binding SpawnTimeoutSeconds, Mode=TwoWay}" />
+                    <Border
+                        Padding="14,12"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6">
+                        <StackPanel>
+                            <ui:TextBlock Margin="0,0,0,8" FontTypography="BodyStrong" Text="Local gRPC Target &amp; Spawn Guard (seconds)" TextWrapping="Wrap" />
+                            <WrapPanel>
+                                <ui:TextBox
+                                    Width="180"
+                                    Margin="0,0,8,6"
+                                    Text="{Binding GrpcTarget, Mode=TwoWay}"
+                                    ToolTip="Default Star Citizen gRPC endpoint: 127.0.0.1:2942" />
+                                <ui:NumberBox
+                                    Width="145"
+                                    Margin="0,0,0,6"
+                                    ClearButtonEnabled="False"
+                                    MaxDecimalPlaces="0"
+                                    Maximum="120"
+                                    Minimum="3"
+                                    ToolTip="Seconds without frames before marking pilot/ship unavailable (menu guard)."
+                                    Value="{Binding SpawnTimeoutSeconds, Mode=TwoWay}" />
+                            </WrapPanel>
                         </StackPanel>
-                    </ui:CardControl>
+                    </Border>
                 </StackPanel>
             </ui:CardExpander>
         </StackPanel>

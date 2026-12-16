@@ -33,12 +33,12 @@
                 Severity="Informational" />
 
             <ui:InfoBar
-                Title="Permanent Safety Lock Active"
+                Title="Blocked Destructive &amp; Combat Actions"
                 Margin="0,0,0,14"
                 IsClosable="False"
                 IsOpen="True"
-                Message="Destructive and combat actions (self_destruct, eject, and weapon firing) are permanently blocked by the immutable allowlist and cannot be enabled."
-                Severity="Success" />
+                Message="Destructive and combat actions (self-destruct, eject, and weapon firing) are permanently blocked for safety and cannot be enabled."
+                Severity="Informational" />
 
             <Grid Margin="0,0,0,12">
                 <Grid.ColumnDefinitions>
@@ -86,19 +86,19 @@
                         <ui:CardControl Margin="0,0,0,8" ToolTip="{Binding Description}">
                             <ui:CardControl.Header>
                                 <StackPanel>
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:TextBlock FontTypography="BodyStrong" Text="{Binding Name}" />
+                                    <WrapPanel>
+                                        <ui:TextBlock Margin="0,0,8,0" FontTypography="BodyStrong" Text="{Binding Name}" TextWrapping="Wrap" />
                                         <ui:TextBlock
-                                            Margin="8,0,0,0"
                                             VerticalAlignment="Center"
                                             FontTypography="Caption"
                                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                             Text="{Binding Domain}" />
-                                    </StackPanel>
+                                    </WrapPanel>
                                     <ui:TextBlock
                                         FontTypography="Caption"
                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                        Text="{Binding DefaultEntityId}" />
+                                        Text="{Binding DefaultEntityId}"
+                                        TextWrapping="Wrap" />
                                 </StackPanel>
                             </ui:CardControl.Header>
                             <ui:ToggleSwitch IsChecked="{Binding IsEnabled, Mode=TwoWay}" ToolTip="{Binding Description}" />

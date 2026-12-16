@@ -29,11 +29,12 @@
                 ToolTip="Adds a per-user Windows Startup entry (HKCU\...\Run) to start minimized to the System Tray at login.">
                 <ui:CardControl.Header>
                     <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="Start with Windows (Minimized to Tray)" />
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Start with Windows (Minimized to Tray)" TextWrapping="Wrap" />
                         <ui:TextBlock
                             FontTypography="Caption"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Automatically starts the telemetry bridge when you sign in to Windows." />
+                            Text="Automatically starts the telemetry bridge when you sign in to Windows."
+                            TextWrapping="Wrap" />
                     </StackPanel>
                 </ui:CardControl.Header>
                 <ui:ToggleSwitch IsChecked="{Binding StartWithWindows, Mode=TwoWay}" />
@@ -45,11 +46,12 @@
                 ToolTip="Keep the telemetry bridge running in the System Tray when you close the configuration window.">
                 <ui:CardControl.Header>
                     <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="Minimize to System Tray on Close" />
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Minimize to System Tray on Close" TextWrapping="Wrap" />
                         <ui:TextBlock
                             FontTypography="Caption"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Use the System Tray icon menu to Exit completely." />
+                            Text="Use the System Tray icon menu to Exit completely."
+                            TextWrapping="Wrap" />
                     </StackPanel>
                 </ui:CardControl.Header>
                 <ui:ToggleSwitch IsChecked="{Binding MinimizeToTrayOnClose, Mode=TwoWay}" />
@@ -58,11 +60,12 @@
             <ui:CardControl Margin="0,0,0,18" Icon="{ui:SymbolIcon DarkTheme24}">
                 <ui:CardControl.Header>
                     <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="App Theme" />
+                        <ui:TextBlock FontTypography="BodyStrong" Text="App Theme" TextWrapping="Wrap" />
                         <ui:TextBlock
                             FontTypography="Caption"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Follows Windows 11 Light/Dark mode and system accent color by default." />
+                            Text="Follows Windows 11 Light/Dark mode and system accent color by default."
+                            TextWrapping="Wrap" />
                     </StackPanel>
                 </ui:CardControl.Header>
                 <ComboBox
@@ -75,22 +78,45 @@
                 Margin="0,0,0,8"
                 FontTypography="Subtitle"
                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                Text="About" />
-            <ui:CardControl Icon="{ui:SymbolIcon Globe24}">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="Star Citizen 2 MQTT (SC2M)" />
-                        <ui:TextBlock
-                            FontTypography="Caption"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Project homepage, documentation, and releases on GitHub." />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <ui:HyperlinkButton
-                    Content="https://github.com/PupFidget/Star-Citizen-2-MQTT"
-                    Icon="{ui:SymbolIcon Open24}"
-                    NavigateUri="https://github.com/PupFidget/Star-Citizen-2-MQTT" />
-            </ui:CardControl>
+                Text="About"
+                TextWrapping="Wrap" />
+            <Border
+                Padding="16,14"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8">
+                <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon
+                            Grid.Column="0"
+                            Margin="0,2,14,0"
+                            VerticalAlignment="Top"
+                            FontSize="22"
+                            Symbol="Globe24" />
+                        <StackPanel Grid.Column="1">
+                            <ui:TextBlock
+                                FontTypography="BodyStrong"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                Text="Star Citizen 2 MQTT (SC2M)"
+                                TextWrapping="Wrap" />
+                            <ui:TextBlock
+                                FontTypography="Caption"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="Project homepage, documentation, and releases on GitHub."
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                    <ui:HyperlinkButton
+                        Content="https://github.com/PupFidget/Star-Citizen-2-MQTT"
+                        Icon="{ui:SymbolIcon Open24}"
+                        NavigateUri="https://github.com/PupFidget/Star-Citizen-2-MQTT" />
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

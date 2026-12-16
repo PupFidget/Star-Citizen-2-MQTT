@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.4] - 2026-12-16
+
+### Changed
+
+- Removed Raspberry Pi-specific wording from the Windows app in favor of generic Home Assistant / compact Home Assistant hosts guidance, and updated the host placeholder to `Home Assistant IP`.
+- Widened port and numeric input fields (`WsPort`, `MqttPort`, `SpawnTimeoutSeconds`, `MaxHz`, `ReplaySpeed`) and converted crowded settings rows into two-row wrapping cards so ports and descriptions never clip.
+- Changed the **5.0 Controls** blocked-actions banner from a green confirmation notice to an informational notice (**Blocked Destructive & Combat Actions**) without mentioning internal allowlist details.
+- Enabled `TextWrapping="Wrap"` across all 7 Windows app pages and the footer status bar so text wraps cleanly at minimum window width.
+
 ## [1.1.3] - 2026-12-16
 
 ### Changed
@@ -124,6 +133,7 @@
 - **Windows 11 Desktop App & Per-User Installer (`windows-app/`, `windows-installer/`):** `.NET 9` Fluent UI + System Tray configuration app, 256-bit CSPRNG Bearer Token generator with DPAPI encryption, atomic `USER.cfg` editor, PyInstaller `--onedir` (`upx=False`) bundled worker, and WiX per-user `.msi` installer.
 - **Dashboards, Tests & CI (`dashboards/`, `tests/`, `.github/workflows/release.yml`):** Material Symbols and pure-native Lovelace Sections dashboards, Dockerized end-to-end integration tests, `pip-audit` and NuGet vulnerability audits, `.gitignore` hardening, and automated GitHub Releases.
 
+[1.1.4]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.0...v1.1.1

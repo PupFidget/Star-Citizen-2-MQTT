@@ -21,7 +21,7 @@ public static class RateWarningEvaluator
             return new RateWarningInfo(
                 RateSeverity.Recommended,
                 "Recommended Rate Guidance (≤ 5.0 Hz)",
-                $"Publishing numeric telemetry at 5.0 Hz or lower helps keep Raspberry Pi 5 CPU usage, Mosquitto traffic, and Home Assistant Recorder database growth low (currently set to {maxHz:0.0} Hz). Binary states (gear, lights, shields, alerts) always publish immediately.");
+                $"Publishing numeric telemetry at 5.0 Hz or lower helps keep CPU usage, Mosquitto traffic, and Home Assistant Recorder database growth low on compact Home Assistant hosts (currently set to {maxHz:0.0} Hz). Binary states (gear, lights, shields, alerts) always publish immediately.");
         }
 
         if (maxHz <= 10.0)
@@ -35,6 +35,6 @@ public static class RateWarningEvaluator
         return new RateWarningInfo(
             RateSeverity.Critical,
             "High Load Warning — May Overwhelm Home Assistant",
-            $"Rates above 10 Hz ({maxHz:0.0} Hz) can flood Mosquitto, rapidly inflate the Home Assistant Recorder database, and cause UI lag or dropped frames on Raspberry Pi 5 / HAOS. Use only for short diagnostics.");
+            $"Rates above 10 Hz ({maxHz:0.0} Hz) can flood Mosquitto, rapidly inflate the Home Assistant Recorder database, and cause UI lag or dropped frames on compact Home Assistant hosts. Use only for short diagnostics.");
     }
 }

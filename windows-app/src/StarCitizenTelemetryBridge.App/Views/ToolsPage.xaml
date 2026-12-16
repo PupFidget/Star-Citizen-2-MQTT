@@ -36,11 +36,12 @@
                 ToolTip="Sends actor.state.uec_balance to your private Home Assistant dashboard (never logged at INFO level).">
                 <ui:CardControl.Header>
                     <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="Expose aUEC Wallet Balance" />
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Expose aUEC Wallet Balance" TextWrapping="Wrap" />
                         <ui:TextBlock
                             FontTypography="Caption"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Disable to keep your in-game aUEC balance private on your PC." />
+                            Text="Disable to keep your in-game aUEC balance private on your PC."
+                            TextWrapping="Wrap" />
                     </StackPanel>
                 </ui:CardControl.Header>
                 <ui:ToggleSwitch IsChecked="{Binding ExposeUecBalance, Mode=TwoWay}" />
@@ -52,11 +53,12 @@
                 ToolTip="Removes long numeric server IDs from ship and weapon names (e.g. ANVL_Arrow_123456789 -> ANVL_Arrow).">
                 <ui:CardControl.Header>
                     <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="Strip Numeric Entity IDs from Ship &amp; Weapon Names" />
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Strip Numeric Entity IDs from Ship &amp; Weapon Names" TextWrapping="Wrap" />
                         <ui:TextBlock
                             FontTypography="Caption"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Recommended for clean Home Assistant dashboard names." />
+                            Text="Recommended for clean Home Assistant dashboard names."
+                            TextWrapping="Wrap" />
                     </StackPanel>
                 </ui:CardControl.Header>
                 <ui:ToggleSwitch IsChecked="{Binding StripEntityIds, Mode=TwoWay}" />
@@ -68,11 +70,12 @@
                 ToolTip="Loopback (127.0.0.1:2942) stays visible and public IPs are always redacted. Enable this to mask private RFC 1918 LAN IPs in the live log viewer. Copy Diagnostics always masks LAN IPs as &lt;LAN_IP_1&gt;.">
                 <ui:CardControl.Header>
                     <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="Scrub LAN IPs in Live Logs" />
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Scrub LAN IPs in Live Logs" TextWrapping="Wrap" />
                         <ui:TextBlock
                             FontTypography="Caption"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Hide private LAN IPs as &lt;LAN_IP_1&gt; in the live viewer. Public IPs are always redacted, and Copy Diagnostics always masks LAN IPs." />
+                            Text="Hide private LAN IPs as &lt;LAN_IP_1&gt; in the live viewer. Public IPs are always redacted, and Copy Diagnostics always masks LAN IPs."
+                            TextWrapping="Wrap" />
                     </StackPanel>
                 </ui:CardControl.Header>
                 <ui:ToggleSwitch IsChecked="{Binding ScrubLanIpsInLogs, Mode=TwoWay}" />
@@ -83,15 +86,17 @@
                 Margin="0,0,0,8"
                 FontTypography="Subtitle"
                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                Text="Mock Simulator &amp; Record / Replay" />
+                Text="Mock Simulator &amp; Record / Replay"
+                TextWrapping="Wrap" />
             <ui:CardControl Margin="0,0,0,8" Icon="{ui:SymbolIcon Beaker24}">
                 <ui:CardControl.Header>
                     <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="Mock Telemetry Mode" />
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Mock Telemetry Mode" TextWrapping="Wrap" />
                         <ui:TextBlock
                             FontTypography="Caption"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Simulate Star Citizen telemetry without launching the game." />
+                            Text="Simulate Star Citizen telemetry without launching the game."
+                            TextWrapping="Wrap" />
                     </StackPanel>
                 </ui:CardControl.Header>
                 <StackPanel Orientation="Horizontal">
@@ -108,58 +113,75 @@
             <ui:CardExpander Margin="0,0,0,16" Icon="{ui:SymbolIcon Record24}" IsExpanded="False">
                 <ui:CardExpander.Header>
                     <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="Record &amp; Replay JSONL Captures" />
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Record &amp; Replay JSONL Captures" TextWrapping="Wrap" />
                         <ui:TextBlock
                             FontTypography="Caption"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Capture telemetry sessions to disk or replay an existing capture." />
+                            Text="Capture telemetry sessions to disk or replay an existing capture."
+                            TextWrapping="Wrap" />
                     </StackPanel>
                 </ui:CardExpander.Header>
                 <StackPanel Margin="0,6,0,0">
-                    <ui:CardControl Margin="0,0,0,8">
-                        <ui:CardControl.Header>
-                            <ui:TextBlock Text="Record Session to .jsonl" />
-                        </ui:CardControl.Header>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:TextBox
-                                Width="250"
-                                Margin="0,0,8,0"
-                                PlaceholderText="Optional output path (.jsonl)"
-                                Text="{Binding RecordPath, Mode=TwoWay}" />
-                            <ui:Button Click="BrowseRecord_Click" Content="Browse..." />
+                    <Border
+                        Margin="0,0,0,8"
+                        Padding="14,12"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6">
+                        <StackPanel>
+                            <ui:TextBlock Margin="0,0,0,8" FontTypography="BodyStrong" Text="Record Session to .jsonl" TextWrapping="Wrap" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:TextBox
+                                    Grid.Column="0"
+                                    Margin="0,0,8,0"
+                                    PlaceholderText="Optional output path (.jsonl)"
+                                    Text="{Binding RecordPath, Mode=TwoWay}" />
+                                <ui:Button Grid.Column="1" Click="BrowseRecord_Click" Content="Browse..." />
+                            </Grid>
                         </StackPanel>
-                    </ui:CardControl>
+                    </Border>
                     <ui:CardControl Margin="0,0,0,8">
                         <ui:CardControl.Header>
-                            <ui:TextBlock Text="Redact PII in Recordings (Recommended)" />
+                            <ui:TextBlock Text="Redact PII in Recordings (Recommended)" TextWrapping="Wrap" />
                         </ui:CardControl.Header>
                         <ui:ToggleSwitch IsChecked="{Binding RedactPii, Mode=TwoWay}" />
                     </ui:CardControl>
-                    <ui:CardControl>
-                        <ui:CardControl.Header>
-                            <ui:TextBlock Text="Replay .jsonl File &amp; Speed" />
-                        </ui:CardControl.Header>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:TextBox
-                                Width="210"
-                                Margin="0,0,8,0"
-                                PlaceholderText="Optional replay path (.jsonl)"
-                                Text="{Binding ReplayPath, Mode=TwoWay}" />
-                            <ui:Button
-                                Margin="0,0,8,0"
-                                Click="BrowseReplay_Click"
-                                Content="Browse..." />
-                            <ui:NumberBox
-                                Width="115"
-                                ClearButtonEnabled="False"
-                                MaxDecimalPlaces="1"
-                                Maximum="10"
-                                Minimum="0"
-                                SmallChange="0.5"
-                                ToolTip="Replay speed multiplier (1.0 = real-time)."
-                                Value="{Binding ReplaySpeed, Mode=TwoWay}" />
+                    <Border
+                        Padding="14,12"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6">
+                        <StackPanel>
+                            <ui:TextBlock Margin="0,0,0,8" FontTypography="BodyStrong" Text="Replay .jsonl File &amp; Speed" TextWrapping="Wrap" />
+                            <WrapPanel>
+                                <ui:TextBox
+                                    Width="230"
+                                    Margin="0,0,8,6"
+                                    PlaceholderText="Optional replay path (.jsonl)"
+                                    Text="{Binding ReplayPath, Mode=TwoWay}" />
+                                <ui:Button
+                                    Margin="0,0,8,6"
+                                    Click="BrowseReplay_Click"
+                                    Content="Browse..." />
+                                <ui:NumberBox
+                                    Width="140"
+                                    Margin="0,0,0,6"
+                                    ClearButtonEnabled="False"
+                                    MaxDecimalPlaces="1"
+                                    Maximum="10"
+                                    Minimum="0"
+                                    SmallChange="0.5"
+                                    ToolTip="Replay speed multiplier (1.0 = real-time)."
+                                    Value="{Binding ReplaySpeed, Mode=TwoWay}" />
+                            </WrapPanel>
                         </StackPanel>
-                    </ui:CardControl>
+                    </Border>
                 </StackPanel>
             </ui:CardExpander>
 

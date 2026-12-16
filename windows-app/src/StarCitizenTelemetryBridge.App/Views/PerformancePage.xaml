@@ -24,47 +24,72 @@
                 Text="Control how frequently high-frequency numeric telemetry (speed, altitude, boost, temperatures, vitals) is sent to Home Assistant."
                 TextWrapping="Wrap" />
 
-            <ui:CardControl
+            <Border
                 Margin="0,0,0,12"
-                Icon="{ui:SymbolIcon Gauge24}"
+                Padding="16,14"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
                 ToolTip="Controls the maximum publish frequency (Hz) per numeric telemetry group. Higher rates increase Mosquitto and Home Assistant Recorder database load.">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="Numeric Telemetry Max Publish Rate (Hz)" />
-                        <ui:TextBlock
-                            FontTypography="Caption"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Recommended: 5.0 Hz (200 ms minimum interval per numeric group)."
-                            TextWrapping="Wrap" />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <StackPanel Orientation="Horizontal">
-                    <Slider
-                        Width="190"
-                        Margin="0,0,12,0"
-                        VerticalAlignment="Center"
-                        IsSnapToTickEnabled="True"
-                        Maximum="20"
-                        Minimum="0.5"
-                        TickFrequency="0.5"
-                        Value="{Binding MaxHz, Mode=TwoWay}" />
-                    <ui:NumberBox
-                        Width="125"
-                        ClearButtonEnabled="False"
-                        MaxDecimalPlaces="1"
-                        Maximum="20"
-                        Minimum="0.5"
-                        SmallChange="0.5"
-                        Value="{Binding MaxHz, Mode=TwoWay}" />
+                <StackPanel>
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon
+                            Grid.Column="0"
+                            Margin="0,2,14,0"
+                            VerticalAlignment="Top"
+                            FontSize="22"
+                            Symbol="Gauge24" />
+                        <StackPanel Grid.Column="1">
+                            <ui:TextBlock
+                                FontTypography="BodyStrong"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                Text="Numeric Telemetry Max Publish Rate (Hz)"
+                                TextWrapping="Wrap" />
+                            <ui:TextBlock
+                                FontTypography="Caption"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="Recommended: 5.0 Hz (200 ms minimum interval per numeric group)."
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Slider
+                            Grid.Column="0"
+                            Margin="0,0,12,0"
+                            VerticalAlignment="Center"
+                            IsSnapToTickEnabled="True"
+                            Maximum="20"
+                            Minimum="0.5"
+                            TickFrequency="0.5"
+                            Value="{Binding MaxHz, Mode=TwoWay}" />
+                        <ui:NumberBox
+                            Grid.Column="1"
+                            Width="145"
+                            ClearButtonEnabled="False"
+                            MaxDecimalPlaces="1"
+                            Maximum="20"
+                            Minimum="0.5"
+                            SmallChange="0.5"
+                            Value="{Binding MaxHz, Mode=TwoWay}" />
+                    </Grid>
                 </StackPanel>
-            </ui:CardControl>
+            </Border>
 
             <WrapPanel Margin="0,0,0,14">
                 <ui:Button
                     Margin="0,0,8,8"
                     Click="Preset1Hz_Click"
                     Content="1 Hz (Eco)"
-                    ToolTip="Lowest Home Assistant database &amp; Raspberry Pi 5 CPU usage." />
+                    ToolTip="Lowest Home Assistant database write load and CPU usage." />
                 <ui:Button
                     Margin="0,0,8,8"
                     Appearance="Primary"
@@ -75,7 +100,7 @@
                     Margin="0,0,8,8"
                     Click="Preset10Hz_Click"
                     Content="10 Hz (High)"
-                    ToolTip="Faster gauge updates; disable unused sensors if running on Raspberry Pi 5." />
+                    ToolTip="Faster gauge updates; disable unused sensors on compact Home Assistant hosts." />
                 <ui:Button
                     Margin="0,0,8,8"
                     Click="Preset20Hz_Click"
@@ -151,22 +176,24 @@
             <ui:CardExpander Icon="{ui:SymbolIcon Options24}" IsExpanded="False">
                 <ui:CardExpander.Header>
                     <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="Advanced Noise Filtering" />
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Advanced Noise Filtering" TextWrapping="Wrap" />
                         <ui:TextBlock
                             FontTypography="Caption"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Gravity jitter deadband and reset to defaults." />
+                            Text="Gravity jitter deadband and reset to defaults."
+                            TextWrapping="Wrap" />
                     </StackPanel>
                 </ui:CardExpander.Header>
                 <StackPanel Margin="0,6,0,0">
                     <ui:CardControl Margin="0,0,0,10">
                         <ui:CardControl.Header>
                             <StackPanel>
-                                <ui:TextBlock Text="Gravity Jitter Deadband (G)" />
+                                <ui:TextBlock Text="Gravity Jitter Deadband (G)" TextWrapping="Wrap" />
                                 <ui:TextBlock
                                     FontTypography="Caption"
                                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                    Text="Ignore tiny gravity sensor noise smaller than this threshold (default: 0.0005 G)." />
+                                    Text="Ignore tiny gravity sensor noise smaller than this threshold (default: 0.0005 G)."
+                                    TextWrapping="Wrap" />
                             </StackPanel>
                         </ui:CardControl.Header>
                         <ui:NumberBox

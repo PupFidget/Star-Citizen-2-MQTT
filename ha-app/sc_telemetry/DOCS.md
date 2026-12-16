@@ -158,6 +158,15 @@ See `LICENSE` in the repository root (`https://github.com/PupFidget/Star-Citizen
 
 This is an unofficial community project with no affiliation with Cloud Imperium Games or Home Assistant.
 
+---
+
+## 9. Acknowledgements
+
+Thank you to the community contributors whose open documentation and reference projects helped make **Star Citizen 2 MQTT (SC2M)** possible:
+
+- **[SpartanWolf723/sc-telemetry-api](https://github.com/SpartanWolf723/sc-telemetry-api)** — Star Citizen Local Telemetry API protocol documentation and schema reference.
+- **[citizenspooner/SpoonerSystems-Beta](https://github.com/citizenspooner/SpoonerSystems-Beta/)** — Community Star Citizen telemetry consumer reference and inspiration.
+
 ## AI-Assisted Development
 
 Star Citizen 2 MQTT (SC2M) was developed with the assistance of large language models (LLMs) to help write, refactor, and document the Windows Bridge, Home Assistant App, and installer.

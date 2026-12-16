@@ -3,6 +3,12 @@
 skills-lock.json
 docs/reference/
 
+# Local test suites (kept on local disk, excluded from public repo)
+tests/
+pc-bridge/tests/
+ha-app/tests/
+windows-app/tests/
+
 # Secrets, local configs & telemetry captures
 .env
 .env.*

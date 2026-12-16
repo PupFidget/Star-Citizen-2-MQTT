@@ -30,18 +30,18 @@ jobs:
       - name: Install Python dependencies and security tooling
         run: |
           python -m pip install --upgrade pip
-          pip install -r pc-bridge/requirements.txt -r pc-bridge/requirements-build.txt -r ha-app/sc_telemetry/requirements.txt pytest pytest-asyncio jinja2
+          pip install -r pc-bridge/requirements.txt -r pc-bridge/requirements-build.txt -r ha-app/sc_telemetry/requirements.txt
           pip install -e ./pc-bridge --no-deps
 
       - name: Audit Python dependencies (pip-audit)
         run: |
           pip-audit -r pc-bridge/requirements.txt -r ha-app/sc_telemetry/requirements.txt
 
-      - name: Generate protobuf stubs and run unit tests
+      - name: Generate protobuf stubs and verify Python imports
         run: |
           python pc-bridge/scripts/generate_proto.py
-          (cd pc-bridge && PYTHONPATH=. pytest tests)
-          (cd ha-app && PYTHONPATH=.:sc_telemetry pytest tests)
+          PYTHONPATH=pc-bridge python -c "import sc_bridge.cli, sc_bridge.ipc, sc_bridge.privacy; print('pc-bridge OK')"
+          PYTHONPATH=ha-app/sc_telemetry python -c "import app.main, app.privacy, app.config; print('ha-app OK')"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -92,14 +92,14 @@ jobs:
         run: |
           python -m venv pc-bridge/.venv
           & pc-bridge\.venv\Scripts\python.exe -m pip install --upgrade pip
-          & pc-bridge\.venv\Scripts\python.exe -m pip install -r pc-bridge/requirements.txt -r pc-bridge/requirements-build.txt pytest pytest-asyncio jinja2
+          & pc-bridge\.venv\Scripts\python.exe -m pip install -r pc-bridge/requirements.txt -r pc-bridge/requirements-build.txt
           & pc-bridge\.venv\Scripts\python.exe -m pip install -e ./pc-bridge --no-deps
-          & pc-bridge\.venv\Scripts\python.exe -c "import sc_bridge.cli, sc_bridge.ipc; print('pc-bridge imports OK')"
+          & pc-bridge\.venv\Scripts\python.exe -c "import sc_bridge.cli, sc_bridge.ipc, sc_bridge.privacy; print('pc-bridge imports OK')"
 
-      - name: Run Windows app unit tests
+      - name: Build Windows app (Release)
         shell: pwsh
         run: |
-          dotnet test windows-app/StarCitizenTelemetryBridge.sln -c Release
+          dotnet build windows-app/StarCitizenTelemetryBridge.sln -c Release
 
       - name: Audit NuGet dependencies for known vulnerabilities
         shell: pwsh

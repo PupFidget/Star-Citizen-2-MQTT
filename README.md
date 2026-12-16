@@ -20,6 +20,7 @@
 - [Quick Start](#quick-start)
 - [Documentation Index](#documentation-index)
 - [Troubleshooting Summary](#troubleshooting-summary)
+- [Acknowledgements](#acknowledgements)
 - [Disclaimer and License](#disclaimer-and-license)
 - [AI-Assisted Development](#ai-assisted-development)
 
@@ -134,6 +135,13 @@ https://github.com/PupFidget/Star-Citizen-2-MQTT
 - **`401 Unauthorized` on WebSocket:** Copy the exact **Bearer Token** from **Windows Telemetry Bridge** into `ws_token` in **Home Assistant App**.
 - **Slow Raspberry Pi or high Recorder writes:** Keep the publish rate at `5 Hz` or lower and disable unused sensors.
 - **Controls show `Unavailable`:** 5.0 control entities stay unavailable during **LIVE 4.x** sessions or while on foot.
+
+## Acknowledgements
+
+Thank you to the community contributors whose open documentation and reference projects helped make **Star Citizen 2 MQTT (SC2M)** possible:
+
+- **[SpartanWolf723/sc-telemetry-api](https://github.com/SpartanWolf723/sc-telemetry-api)** — Star Citizen Local Telemetry API protocol documentation and schema reference.
+- **[citizenspooner/SpoonerSystems-Beta](https://github.com/citizenspooner/SpoonerSystems-Beta/)** — Community Star Citizen telemetry consumer reference and inspiration.
 
 ## Disclaimer and License
 

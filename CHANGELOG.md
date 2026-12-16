@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.1.2] - 2026-12-16
+
+### Added
+
+- Added community **Acknowledgements** (`SpartanWolf723/sc-telemetry-api` and `citizenspooner/SpoonerSystems-Beta`) to `README.md`, `ha-app/sc_telemetry/README.md`, and `ha-app/sc_telemetry/DOCS.md`.
+
+### Changed
+
+- Excluded local `tests/` folders from the public repository via `.gitignore` while keeping all test suites intact locally.
+- Updated `windows-app/StarCitizenTelemetryBridge.sln` and `.github/workflows/release.yml` to build, verify imports, run dependency audits, validate multi-arch HA App containers, and publish the Windows `.msi` without requiring `tests/` in public checkouts.
+
 ## [1.1.1] - 2026-12-16
 
 ### Fixed
@@ -104,6 +115,7 @@
 - **Windows 11 Desktop App & Per-User Installer (`windows-app/`, `windows-installer/`):** `.NET 9` Fluent UI + System Tray configuration app, 256-bit CSPRNG Bearer Token generator with DPAPI encryption, atomic `USER.cfg` editor, PyInstaller `--onedir` (`upx=False`) bundled worker, and WiX per-user `.msi` installer.
 - **Dashboards, Tests & CI (`dashboards/`, `tests/`, `.github/workflows/release.yml`):** Material Symbols and pure-native Lovelace Sections dashboards, Dockerized end-to-end integration tests, `pip-audit` and NuGet vulnerability audits, `.gitignore` hardening, and automated GitHub Releases.
 
+[1.1.2]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.6...v1.1.0
 [1.0.6]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.5...v1.0.6

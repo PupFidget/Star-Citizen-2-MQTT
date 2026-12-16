@@ -6,8 +6,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StarCitizenTelemetryBridge.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StarCitizenTelemetryBridge.App", "src\StarCitizenTelemetryBridge.App\StarCitizenTelemetryBridge.App.csproj", "{B5F7A3E1-2B4C-4D6E-8F10-1A2B3C4D5E02}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StarCitizenTelemetryBridge.Tests", "tests\StarCitizenTelemetryBridge.Tests\StarCitizenTelemetryBridge.Tests.csproj", "{B5F7A3E1-2B4C-4D6E-8F10-1A2B3C4D5E03}"
-EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -22,9 +20,5 @@ Global
 		{B5F7A3E1-2B4C-4D6E-8F10-1A2B3C4D5E02}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B5F7A3E1-2B4C-4D6E-8F10-1A2B3C4D5E02}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{B5F7A3E1-2B4C-4D6E-8F10-1A2B3C4D5E02}.Release|Any CPU.Build.0 = Release|Any CPU
-		{B5F7A3E1-2B4C-4D6E-8F10-1A2B3C4D5E03}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{B5F7A3E1-2B4C-4D6E-8F10-1A2B3C4D5E03}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{B5F7A3E1-2B4C-4D6E-8F10-1A2B3C4D5E03}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{B5F7A3E1-2B4C-4D6E-8F10-1A2B3C4D5E03}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

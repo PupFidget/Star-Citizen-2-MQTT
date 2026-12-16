@@ -84,7 +84,7 @@ def test_env_overrides_and_options_precedence(tmp_path: Path) -> None:
 
 
 def test_supervisor_manifests_valid() -> None:
-    repo_yaml = yaml.safe_load((HA_APP_ROOT / "repository.yaml").read_text(encoding="utf-8"))
+    repo_yaml = yaml.safe_load((HA_APP_ROOT.parent / "repository.yaml").read_text(encoding="utf-8"))
     assert repo_yaml["name"]
     assert repo_yaml["url"]
     assert repo_yaml["maintainer"]

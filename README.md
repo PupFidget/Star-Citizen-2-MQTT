@@ -2,7 +2,7 @@
 
 <p>
   <a href="https://github.com/PupFidget/Star-Citizen-Telemetry-MQTT">
-    <img src="assets/sc2m-icon.svg" alt="Star Citizen 2 MQTT (SC2M)" width="96" height="96">
+    <img src="assets/sc2m-logo.svg" alt="Star Citizen 2 MQTT (SC2M)" width="360">
   </a>
 </p>
 

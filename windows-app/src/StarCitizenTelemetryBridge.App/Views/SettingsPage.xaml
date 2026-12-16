@@ -75,13 +75,22 @@
                 Margin="0,0,0,8"
                 FontTypography="Subtitle"
                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                Text="About &amp; Security Guarantees" />
-            <ui:InfoBar
-                Title="Star Citizen 2 MQTT (SC2M) (Contract v1.1.0)"
-                IsClosable="False"
-                IsOpen="True"
-                Message="Non-invasive local gRPC client (127.0.0.1:2942) only — never reads/writes Star Citizen memory, injects DLLs, or emits synthetic keyboard/mouse input. Secrets are encrypted at rest with Windows DPAPI (CurrentUser) and never passed on command-line arguments."
-                Severity="Informational" />
+                Text="About" />
+            <ui:CardControl Icon="{ui:SymbolIcon Globe24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Star Citizen 2 MQTT (SC2M)" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="Project homepage, documentation, and releases on GitHub." />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:HyperlinkButton
+                    Content="https://github.com/PupFidget/Star-Citizen-2-MQTT"
+                    Icon="{ui:SymbolIcon Open24}"
+                    NavigateUri="https://github.com/PupFidget/Star-Citizen-2-MQTT" />
+            </ui:CardControl>
         </StackPanel>
     </ScrollViewer>
 </Page>

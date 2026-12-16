@@ -1,7 +1,7 @@
 # Star Citizen 2 MQTT (SC2M)
 
 <p>
-  <a href="https://github.com/PupFidget/Star-Citizen-2-MQTT">
+  <a>
     <img src="assets/sc2m-logo.svg" alt="Star Citizen 2 MQTT (SC2M)" width="360">
   </a>
 </p>
@@ -38,7 +38,11 @@ It runs as two decoupled components: **Windows Telemetry Bridge** and **Home Ass
 
 ### Architecture
 
-![Star Citizen 2 MQTT (SC2M) Architecture Flowchart](assets/architecture-flowchart.png)
+<p>
+  <a>
+    <img src="assets/architecture-flowchart.png" alt="Star Citizen 2 MQTT (SC2M) Architecture Flowchart">
+  </a>
+</p>
 
 The system runs across two devices on your local network: your Windows PC and your Home Assistant (HAOS) host.
 

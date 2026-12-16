@@ -20,8 +20,8 @@ public static class RateWarningEvaluator
         {
             return new RateWarningInfo(
                 RateSeverity.Recommended,
-                "Recommended Rate (Low Home Assistant Load)",
-                $"At {maxHz:0.0} Hz, numeric telemetry stays gentle on Raspberry Pi 5 CPU, Mosquitto, and the Home Assistant Recorder database. Binary states (gear, lights, shields, alerts) always publish immediately.");
+                "Recommended Rate Guidance (≤ 5.0 Hz)",
+                $"Publishing numeric telemetry at 5.0 Hz or lower helps keep Raspberry Pi 5 CPU usage, Mosquitto traffic, and Home Assistant Recorder database growth low (currently set to {maxHz:0.0} Hz). Binary states (gear, lights, shields, alerts) always publish immediately.");
         }
 
         if (maxHz <= 10.0)

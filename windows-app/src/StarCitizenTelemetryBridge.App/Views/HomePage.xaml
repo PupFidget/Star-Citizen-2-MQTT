@@ -3,8 +3,28 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:vm="clr-namespace:StarCitizenTelemetryBridge.App.ViewModels"
     Title="Home"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+    <Page.Resources>
+        <Style x:Key="ChecklistStatusGlyphStyle" TargetType="{x:Type TextBlock}">
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="Text" Value="&#xF167;" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding}" Value="{x:Static vm:ChecklistItemState.Completed}">
+                    <Setter Property="Text" Value="&#xEC61;" />
+                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding}" Value="{x:Static vm:ChecklistItemState.Error}">
+                    <Setter Property="Text" Value="&#xEB90;" />
+                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Page.Resources>
     <ScrollViewer
         Padding="24,16"
         Focusable="False"
@@ -23,13 +43,60 @@
                 Text="Monitor your Star Citizen gRPC telemetry stream, Home Assistant connection, and setup progress."
                 TextWrapping="Wrap" />
 
-            <ui:InfoBar
-                Title="First-Run Setup Checklist"
+            <Border
                 Margin="0,0,0,16"
-                IsClosable="False"
-                IsOpen="{Binding HasChecklistPending}"
-                Message="{Binding ChecklistSummary}"
-                Severity="Informational" />
+                Padding="16,14"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock
+                            DataContext="{Binding ChecklistOverallState}"
+                            FontSize="16"
+                            Style="{StaticResource ChecklistStatusGlyphStyle}" />
+                        <ui:TextBlock
+                            VerticalAlignment="Center"
+                            FontTypography="BodyStrong"
+                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            Text="First-Run Setup Checklist" />
+                    </StackPanel>
+
+                    <StackPanel Margin="26,10,0,0">
+                        <StackPanel Margin="0,0,0,6" Orientation="Horizontal">
+                            <TextBlock
+                                DataContext="{Binding ChecklistStarCitizenState}"
+                                FontSize="14"
+                                Style="{StaticResource ChecklistStatusGlyphStyle}" />
+                            <ui:TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                Text="Star Citizen telemetry enabled" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,6" Orientation="Horizontal">
+                            <TextBlock
+                                DataContext="{Binding ChecklistHaConfigState}"
+                                FontSize="14"
+                                Style="{StaticResource ChecklistStatusGlyphStyle}" />
+                            <ui:TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                Text="HA host &amp; bearer token set" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock
+                                DataContext="{Binding ChecklistBridgeState}"
+                                FontSize="14"
+                                Style="{StaticResource ChecklistStatusGlyphStyle}" />
+                            <ui:TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                Text="Bridge running" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
 
             <ui:InfoBar
                 Title="Worker Error"

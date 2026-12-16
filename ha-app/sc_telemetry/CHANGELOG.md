@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.3] - 2026-12-16
+
+### Changed
+
+- Updated **First-Run Setup Checklist** on the Windows **Home** page to a hierarchical layout using Windows 11 `Segoe Fluent Icons` (`CompletedSolid`, `InfoSolid`, `StatusErrorFull`) and `SystemFillColorSuccessBrush` / `SystemFillColorCautionBrush` / `SystemFillColorCriticalBrush` state colors.
+- Updated the **Performance & Rate** banner for `<= 5.0 Hz` to neutral informative **Recommended Rate Guidance** with a yellow `InfoSolid` icon instead of a green confirmation banner.
+- Removed the **Security Guarantees** box from **App Settings** and simplified **About** to include a direct GitHub link (`https://github.com/PupFidget/Star-Citizen-2-MQTT`).
+- Removed hyperlinks and GitHub auto-lightbox links from the SC2M logo and architecture flowchart images in `README.md` and `ha-app/sc_telemetry/README.md` (keeping the **Add Repository** badges clickable).
+
 ## [1.1.2] - 2026-12-16
 
 ### Added
@@ -115,6 +124,7 @@
 - **Windows 11 Desktop App & Per-User Installer (`windows-app/`, `windows-installer/`):** `.NET 9` Fluent UI + System Tray configuration app, 256-bit CSPRNG Bearer Token generator with DPAPI encryption, atomic `USER.cfg` editor, PyInstaller `--onedir` (`upx=False`) bundled worker, and WiX per-user `.msi` installer.
 - **Dashboards, Tests & CI (`dashboards/`, `tests/`, `.github/workflows/release.yml`):** Material Symbols and pure-native Lovelace Sections dashboards, Dockerized end-to-end integration tests, `pip-audit` and NuGet vulnerability audits, `.gitignore` hardening, and automated GitHub Releases.
 
+[1.1.3]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.6...v1.1.0

@@ -2,6 +2,7 @@
     x:Class="StarCitizenTelemetryBridge.App.Views.PerformancePage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:svc="clr-namespace:StarCitizenTelemetryBridge.Core.Services;assembly=StarCitizenTelemetryBridge.Core"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="Performance &amp; Rate"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}">
@@ -82,13 +83,62 @@
                     ToolTip="Diagnostics only — high database write load." />
             </WrapPanel>
 
-            <ui:InfoBar
-                Title="{Binding RateWarningTitle}"
+            <Border
                 Margin="0,0,0,14"
-                IsClosable="False"
-                IsOpen="True"
-                Message="{Binding RateWarningMessage}"
-                Severity="{Binding RateWarningSeverity, Converter={StaticResource RateSeverityConverter}}" />
+                Padding="16,14"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8">
+                <Border.Style>
+                    <Style TargetType="{x:Type Border}">
+                        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding RateWarningSeverity}" Value="{x:Static svc:RateSeverity.Warning}">
+                                <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding RateWarningSeverity}" Value="{x:Static svc:RateSeverity.Critical}">
+                                <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="0,1,12,0"
+                        VerticalAlignment="Top"
+                        FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                        FontSize="16">
+                        <TextBlock.Style>
+                            <Style TargetType="{x:Type TextBlock}">
+                                <Setter Property="Text" Value="&#xF167;" />
+                                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding RateWarningSeverity}" Value="{x:Static svc:RateSeverity.Critical}">
+                                        <Setter Property="Text" Value="&#xEB90;" />
+                                        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <StackPanel Grid.Column="1">
+                        <ui:TextBlock
+                            Margin="0,0,0,4"
+                            FontTypography="BodyStrong"
+                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            Text="{Binding RateWarningTitle}" />
+                        <ui:TextBlock
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding RateWarningMessage}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Border>
 
             <ui:InfoBar
                 Title="Binary States &amp; Alerts Always Publish Immediately"

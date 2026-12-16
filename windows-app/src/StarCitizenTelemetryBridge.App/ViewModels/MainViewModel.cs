@@ -106,6 +106,13 @@ public sealed record LogEntryViewModel(string Timestamp, string Level, string Lo
     public string FormattedLine => $"[{Timestamp}] [{Level}] {Logger}: {Message}";
 }
 
+public enum ChecklistItemState
+{
+    Pending,
+    Completed,
+    Error,
+}
+
 public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 {
     private const int MaxLogEntries = 500;
@@ -196,6 +203,10 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty] private bool _hasWorkerError;
     [ObservableProperty] private bool _hasChecklistPending = true;
     [ObservableProperty] private string _checklistSummary = "";
+    [ObservableProperty] private ChecklistItemState _checklistOverallState = ChecklistItemState.Pending;
+    [ObservableProperty] private ChecklistItemState _checklistStarCitizenState = ChecklistItemState.Pending;
+    [ObservableProperty] private ChecklistItemState _checklistHaConfigState = ChecklistItemState.Pending;
+    [ObservableProperty] private ChecklistItemState _checklistBridgeState = ChecklistItemState.Pending;
 
     // Connection test feedback
     [ObservableProperty] private bool _isTestingConnection;
@@ -237,10 +248,18 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty] private string _themePreference = "System";
     [ObservableProperty] private string _saveFeedbackMessage = "";
 
-    partial void OnLastWorkerErrorChanged(string value) => HasWorkerError = !string.IsNullOrWhiteSpace(value);
+    partial void OnLastWorkerErrorChanged(string value)
+    {
+        HasWorkerError = !string.IsNullOrWhiteSpace(value);
+        RefreshChecklist();
+    }
+
     partial void OnWsSchemeChanged(string value) => UpdateConnectionPreviews();
     partial void OnHaHostChanged(string value) => UpdateConnectionPreviews();
     partial void OnWsPortChanged(int value) => UpdateConnectionPreviews();
+    partial void OnWsTokenChanged(string value) => RefreshChecklist();
+    partial void OnTransportChanged(string value) => RefreshChecklist();
+    partial void OnMqttHostChanged(string value) => RefreshChecklist();
     partial void OnMaxHzChanged(double value) => EvaluateRateWarning();
     partial void OnSensorSearchQueryChanged(string value)
     {
@@ -600,7 +619,24 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private void RefreshChecklist()
     {
         var scConfigured = LiveEnvVarEnabled || (HasSelectedChannelDir && PtuTelemetryEnabled);
-        var haConfigured = !string.IsNullOrWhiteSpace(HaHost) && !string.IsNullOrWhiteSpace(WsToken);
+        var haConfigured = string.Equals(Transport, "mqtt", StringComparison.OrdinalIgnoreCase)
+            ? !string.IsNullOrWhiteSpace(MqttHost)
+            : !string.IsNullOrWhiteSpace(HaHost) && !string.IsNullOrWhiteSpace(WsToken);
+
+        ChecklistStarCitizenState = scConfigured ? ChecklistItemState.Completed : ChecklistItemState.Pending;
+        ChecklistHaConfigState = haConfigured ? ChecklistItemState.Completed : ChecklistItemState.Pending;
+        ChecklistBridgeState = HasWorkerError && !IsBridgeRunning
+            ? ChecklistItemState.Error
+            : IsBridgeRunning
+                ? ChecklistItemState.Completed
+                : ChecklistItemState.Pending;
+
+        ChecklistOverallState = ChecklistBridgeState == ChecklistItemState.Error || HasWorkerError
+            ? ChecklistItemState.Error
+            : (scConfigured && haConfigured && IsBridgeRunning)
+                ? ChecklistItemState.Completed
+                : ChecklistItemState.Pending;
+
         HasChecklistPending = !(scConfigured && haConfigured && IsBridgeRunning);
         ChecklistSummary =
             $"[{(scConfigured ? "✓" : "1")}] Star Citizen telemetry enabled   " +

@@ -6,7 +6,7 @@ Publishes Home Assistant MQTT Discovery entities and serves an Ingress status UI
 Repository URL:
 
 ```text
-https://github.com/PupFidget/Star-Citizen-Telemetry-MQTT
+https://github.com/PupFidget/Star-Citizen-2-MQTT
 ```
 
 ## Features

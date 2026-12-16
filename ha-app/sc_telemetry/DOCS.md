@@ -13,7 +13,7 @@ It publishes `125` MQTT Discovery entities under two Home Assistant devices: **S
 
 1. Open **Settings > Apps > Install app** in Home Assistant.
 2. Open the top-right three-dot menu and select **Repositories**.
-3. Enter `https://github.com/PupFidget/Star-Citizen-Telemetry-MQTT` and click **Add**.
+3. Enter `https://github.com/PupFidget/Star-Citizen-2-MQTT` and click **Add**.
 4. Open **Star Citizen 2 MQTT** in the App Store and click **Install**.
 
 ## Configuration Options
@@ -57,4 +57,4 @@ Configure options on the **Configuration** tab before you start the App.
 - **Entities show `Unavailable`:** Check that the **Mosquitto broker** App is running and the bridge is connected.
 - **Controls stay `Unavailable`:** Safe 5.0 / 5.1 ship controls require a `5.x` session while seated in a ship.
 
-For full Windows setup and Lovelace dashboards, see `https://github.com/PupFidget/Star-Citizen-Telemetry-MQTT`.
+For full Windows setup and Lovelace dashboards, see `https://github.com/PupFidget/Star-Citizen-2-MQTT`.

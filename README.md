@@ -1,7 +1,7 @@
 # Star Citizen 2 MQTT (SC2M)
 
 <p>
-  <a href="https://github.com/PupFidget/Star-Citizen-Telemetry-MQTT">
+  <a href="https://github.com/PupFidget/Star-Citizen-2-MQTT">
     <img src="assets/sc2m-logo.svg" alt="Star Citizen 2 MQTT (SC2M)" width="360">
   </a>
 </p>
@@ -76,13 +76,13 @@ Add this repository to your Home Assistant instance with one click or by URL.
 Repository URL:
 
 ```text
-https://github.com/PupFidget/Star-Citizen-Telemetry-MQTT
+https://github.com/PupFidget/Star-Citizen-2-MQTT
 ```
 
 1. Open Home Assistant and select **Settings** > **Apps**.
 2. Select **Install app**.
 3. Open the top-right three-dot menu and select **Repositories**.
-4. Paste `https://github.com/PupFidget/Star-Citizen-Telemetry-MQTT` and click **Add**.
+4. Paste `https://github.com/PupFidget/Star-Citizen-2-MQTT` and click **Add**.
 
 ## Quick Start
 

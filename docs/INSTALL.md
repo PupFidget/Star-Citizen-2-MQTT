@@ -12,7 +12,7 @@ This guide explains how to install and remove **Star Citizen 2 MQTT** (**SC2M**)
 
 ### Add the Repository with One Click
 
-[![Open your Home Assistant instance and show the add app repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FPupFidget%2FStar-Citizen-Telemetry-MQTT)
+[![Open your Home Assistant instance and show the add app repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FPupFidget%2FStar-Citizen-2-MQTT)
 
 1. Click the **Add Repository** badge above.
 2. Confirm your Home Assistant instance URL when prompted.
@@ -23,14 +23,14 @@ This guide explains how to install and remove **Star Citizen 2 MQTT** (**SC2M**)
 Copy this exact repository URL:
 
 ```text
-https://github.com/PupFidget/Star-Citizen-Telemetry-MQTT
+https://github.com/PupFidget/Star-Citizen-2-MQTT
 ```
 
 1. Open Home Assistant in your web browser.
 2. Select **Settings** > **Apps**.
 3. Select **Install app**.
 4. Open the top-right three-dot menu and select **Repositories**.
-5. Paste `https://github.com/PupFidget/Star-Citizen-Telemetry-MQTT` and click **Add**.
+5. Paste `https://github.com/PupFidget/Star-Citizen-2-MQTT` and click **Add**.
 
 ### Install and Configure the App
 
@@ -111,7 +111,7 @@ Use the Home Assistant My link creator (`https://my.home-assistant.io/create-lin
 
 1. Open `https://my.home-assistant.io/create-link/` in your web browser.
 2. Select **Supervisor: Add app repository** (`supervisor_add_addon_repository`).
-3. Enter `https://github.com/PupFidget/Star-Citizen-Telemetry-MQTT` in the repository URL field.
+3. Enter `https://github.com/PupFidget/Star-Citizen-2-MQTT` in the repository URL field.
 4. Copy the generated redirect URL (`https://my.home-assistant.io/redirect/<name>/`).
 5. Copy the generated Markdown badge snippet using `https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg`.
 6. Paste the Markdown badge into your repository `README.md` or community post.

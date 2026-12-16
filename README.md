@@ -22,26 +22,7 @@ It runs as two decoupled components: **Windows Telemetry Bridge** and **Home Ass
 
 ### Architecture
 
-```mermaid
-flowchart LR
-    subgraph PC ["Gaming PC (Windows 11)"]
-        direction LR
-        SC["Star Citizen Game Client<br/>LIVE 4.x / 5.0-5.1 PTU"]
-        Bridge["Windows Telemetry Bridge<br/>(GUI + Tray + Bundled Worker)"]
-        SC -->|"gRPC<br/>127.0.0.1:2942"| Bridge
-        Bridge -->|"Safe 5.0/5.1<br/>Actions Only"| SC
-    end
-
-    subgraph HA ["Home Assistant (HAOS / Pi)"]
-        direction LR
-        App["Home Assistant App (SC2M)<br/>+ Mosquitto MQTT + Ingress (:8099)"]
-        Dash["Home Assistant Dashboards<br/>& Entities"]
-        App -->|"MQTT Discovery<br/>/ LWT"| Dash
-        Dash <==>|"Switch / Button<br/>Commands"| App
-    end
-
-    Bridge -->|"WebSocket (ws/wss)<br/>Bearer Token (:8765)"| App
-```
+![Star Citizen 2 MQTT (SC2M) Architecture Flowchart](assets/architecture-flowchart.png)
 
 ## Compatibility Matrix
 

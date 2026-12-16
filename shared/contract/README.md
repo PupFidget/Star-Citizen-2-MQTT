@@ -1,4 +1,4 @@
-# Star Citizen Telemetry Shared Contract (`v1.1.0`)
+# Star Citizen 2 MQTT (SC2M) Shared Contract (`v1.1.0`)
 
 Machine-readable contract files shared between `pc-bridge/`, `ha-app/`, and `windows-app/`:
 

@@ -24,6 +24,13 @@ It runs as two decoupled components: **Windows Telemetry Bridge** and **Home Ass
 
 ![Star Citizen 2 MQTT (SC2M) Architecture Flowchart](assets/architecture-flowchart.png)
 
+The system runs across two devices on your local network: your Windows PC and your Home Assistant (HAOS) host.
+
+1. **Windows PC (Game to Bridge):** The Star Citizen game client (LIVE 4.x or 5.0-5.1 PTU) streams local telemetry over gRPC (`127.0.0.1:2942`) to **Windows Telemetry Bridge** (GUI, System Tray, and bundled worker).
+2. **LAN Link (Bridge to Home Assistant):** **Windows Telemetry Bridge** sends normalized telemetry to **Home Assistant App** (**SC2M**) over WebSocket (`ws://` or `wss://`) on port `8765`, authenticated with a **Bearer Token**.
+3. **Home Assistant (App to Dashboards):** **Home Assistant App** (**SC2M**) publishes MQTT Discovery entities and Last Will and Testament (LWT) availability through the **Mosquitto MQTT Broker** to Home Assistant dashboards and entities, and serves an Ingress status UI on port `8099`.
+4. **Return Path (5.0 / 5.1 Controls):** Switch and button commands from Home Assistant dashboards travel back through **Home Assistant App** and **Windows Telemetry Bridge**, which forwards only allowlisted safe 5.0 / 5.1 actions to the Star Citizen game client.
+
 ## Compatibility Matrix
 
 | Component or Mode | Support Status | Notes |
@@ -48,8 +55,8 @@ It runs as two decoupled components: **Windows Telemetry Bridge** and **Home Ass
 
 - **Official Local Endpoint Only:** The bridge connects only to Cloud Imperium Games local gRPC server `127.0.0.1:2942`.
 - **Zero Forbidden Techniques:** It never reads game memory, injects DLLs, hooks graphics APIs, or simulates keyboard/mouse input.
-- **Encrypted Credential Storage:** **Windows Telemetry Bridge** encrypts your **Bearer Token** with Windows DPAPI (`CurrentUser`) and uses stdin IPC.
-- **Transport Hardening:** Use optional `wss://` TLS with custom CA verification, constant-time token checks, and `64 KB` WebSocket frame limits.
+- **Built-In Token Generator & Encryption:** Generate 256-bit cryptographically random **Bearer Token** secrets in the GUI; stored encrypted with Windows DPAPI (`CurrentUser`) and passed over stdin IPC.
+- **Transport Hardening:** Use optional `wss://` TLS 1.2+ with custom CA verification, constant-time token checks, failed-auth rate limiting, and `64 KB` WebSocket frame limits.
 - **Privacy Controls:** Enable PII scrubbing on JSONL logs/recordings and optionally hide `aUEC` balance or numeric ship IDs.
 - **Least-Privilege Container:** **Home Assistant App** runs as non-root user `sc_telemetry` without `host_network` or `privileged` flags.
 - **Immutable Safety Lock:** The allowlist permanently blocks `self_destruct`, `eject`, and weapon fire actions in both the bridge and UI.
@@ -84,6 +91,9 @@ https://github.com/PupFidget/Star-Citizen-2-MQTT
 | --- | --- |
 | [Installation Guide](docs/INSTALL.md) | Install and cleanly remove **Home Assistant App** and **Windows Telemetry Bridge**. |
 | [Configuration and Setup Guide](docs/SETUP.md) | Enable game telemetry, connect WebSocket, tune rates, test Mock Mode, and import dashboards. |
+| [HAOS Raspberry Pi 5 Guide](docs/haos-pi5-deployment.md) | Local `/addons` Samba deployment, Ingress verification, and dashboard import on HAOS. |
+| [PC Bridge CLI & Developer Guide](docs/windows-pc-setup.md) | Run `pc-bridge` from source, generate protobuf stubs, and use record/replay or direct MQTT. |
+| [Shared Contract Specification](shared/contract/README.md) | WebSocket envelope schema, MQTT topic map, availability lifecycle, and 5.0/5.1 allowlist rules. |
 | [Material Dashboard](dashboards/sc_telemetry_dashboard.yaml) | Primary Lovelace Sections dashboard using Material cards and `m3r:` / `m3rf:` icons. |
 | [Native Dashboard](dashboards/sc_telemetry_dashboard_native.yaml) | Zero-dependency Lovelace Sections dashboard using standard Home Assistant cards and `mdi:` icons. |
 | [Installer Build Script](windows-installer/build-installer.ps1) | Developer script to compile protobuf stubs, PyInstaller worker, and the per-user `.msi`. |

@@ -7,7 +7,7 @@ It publishes `125` MQTT Discovery entities under two Home Assistant devices: **S
 
 - Install and start the **Mosquitto broker** App in Home Assistant.
 - Enable the built-in **MQTT** integration in **Settings > Devices & services**.
-- Install **Windows Telemetry Bridge** on your Windows 11 gaming PC.
+- Install **Windows Telemetry Bridge** (per-user `.msi` from GitHub Releases) on your Windows 11 gaming PC.
 
 ## Installation
 
@@ -40,14 +40,14 @@ Configure options on the **Configuration** tab before you start the App.
 
 ## Connect Windows Telemetry Bridge
 
-1. Copy a random 256-bit **Bearer Token** from **Windows Telemetry Bridge** (**Server & gRPC**).
+1. In **Windows Telemetry Bridge** (**Server & gRPC**), click **Generate** and **Copy** to create a 256-bit **Bearer Token**.
 2. Paste that exact secret into `ws_token` and click **Save**.
 3. Open the **Info** tab and click **Start**.
-4. Return to **Windows Telemetry Bridge** and click **Test Connection**.
+4. Return to **Windows Telemetry Bridge**, click **Test Connection**, and click **Save & Apply**.
 
 ## Use the Ingress Status UI
 
-1. Enable **Show in sidebar** on the **Info** tab, or click **Open Web UI**.
+1. Enable **Show in sidebar** on the **Info** tab, or click **SC2M** / **Open Web UI**.
 2. Inspect WebSocket connectivity, detected Star Citizen patch mode (`4.x` or `5.x`), and live normalized JSON.
 3. Toggle the built-in **Mock Simulator** if you want test telemetry without Star Citizen running.
 

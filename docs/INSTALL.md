@@ -8,7 +8,7 @@ This guide explains how to install and remove **Star Citizen 2 MQTT** (**SC2M**)
 
 **NOTE:** Make sure the **Mosquitto broker** App is installed and running in Home Assistant first.
 
-**NOTE:** Public repositories let Home Assistant Supervisor clone without Git credentials. If Supervisor reports `exit code 128`, verify that the repository is public on GitHub.
+**NOTE:** Home Assistant Supervisor clones public GitHub repositories without credentials.
 
 ### Add the Repository with One Click
 
@@ -32,7 +32,7 @@ https://github.com/PupFidget/Star-Citizen-2-MQTT
 4. Open the top-right three-dot menu and select **Repositories**.
 5. Paste `https://github.com/PupFidget/Star-Citizen-2-MQTT` and click **Add**.
 
-### Install and Configure the App
+### Install and Start the App
 
 1. Refresh the App Store page if needed.
 2. Find the **Star Citizen 2 MQTT** repository and open **Star Citizen 2 MQTT**.
@@ -41,9 +41,9 @@ https://github.com/PupFidget/Star-Citizen-2-MQTT
 
 **WARNING:** Never leave `ws_token` empty when your Home Assistant host is reachable on a local network.
 
-5. Enter a strong random secret in `ws_token` (or generate one in **Windows Telemetry Bridge** later).
-6. Leave `ws_port` at `8765`, or change it if port `8765` is already in use.
-7. Set `ws_ssl` to `true` and set `ws_certfile` and `ws_keyfile` if you want `wss://` TLS encryption.
+5. Leave `ws_port` at `8765`, or change it if port `8765` is already in use.
+6. Keep `ws_token` ready to paste the 256-bit secret you generate in **Windows Telemetry Bridge** (or enter a strong secret now).
+7. Set `ws_ssl` to `true` and set `ws_certfile` and `ws_keyfile` under `/ssl` if you want `wss://` TLS encryption.
 8. Click **Save**.
 9. Open the **Info** tab and click **Start**.
 10. Enable **Show in sidebar** if you want quick access to **SC2M**.
@@ -54,9 +54,9 @@ https://github.com/PupFidget/Star-Citizen-2-MQTT
 ## 2. Install the Windows 11 App
 
 The `.msi` package installs **Windows Telemetry Bridge** and the bundled worker `sc-bridge-worker.exe`.
-It installs per user under `%LocalAppData%\Programs\StarCitizenTelemetryBridge\` and needs no administrator prompt.
+It installs per user under `%LocalAppData%\Programs\StarCitizenTelemetryBridge\` and needs no Python, .NET, or administrator prompt.
 
-1. Open the GitHub Releases page for this project.
+1. Open the GitHub Releases page (`https://github.com/PupFidget/Star-Citizen-2-MQTT/releases`).
 2. Download `StarCitizenTelemetryBridge-<version>-win-x64.msi` and `SHA256SUMS.txt`.
 3. Open Windows PowerShell in your Downloads folder.
 4. Run this command to verify the installer checksum:
@@ -76,6 +76,7 @@ Get-Content .\SHA256SUMS.txt
 7. Follow the wizard steps and accept the default per-user install folder.
 8. Keep **Launch Star Citizen 2 MQTT** selected on the final screen and click **Finish**.
 9. Verify that the **Star Citizen 2 MQTT (SC2M)** window opens and its icon appears in the Windows System Tray.
+10. Follow [Configuration and Setup Guide](SETUP.md) to generate your **Bearer Token** and connect to Home Assistant.
 
 ---
 
@@ -100,20 +101,3 @@ Get-Content .\SHA256SUMS.txt
 2. Click **Stop**.
 3. Click **Uninstall**.
 4. Open **Settings** > **Devices & services** > **MQTT** and delete **Star Citizen Active Ship** and **Star Citizen Pilot** if desired.
-
----
-
-## 4. Create a My Link and Badge
-
-Use the Home Assistant My link creator (`https://my.home-assistant.io/create-link/`) to build redirect links and Markdown badges.
-
-**NOTE:** My Home Assistant uses `supervisor_add_addon_repository` as the technical link name for app repositories.
-
-1. Open `https://my.home-assistant.io/create-link/` in your web browser.
-2. Select **Supervisor: Add app repository** (`supervisor_add_addon_repository`).
-3. Enter `https://github.com/PupFidget/Star-Citizen-2-MQTT` in the repository URL field.
-4. Copy the generated redirect URL (`https://my.home-assistant.io/redirect/<name>/`).
-5. Copy the generated Markdown badge snippet using `https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg`.
-6. Paste the Markdown badge into your repository `README.md` or community post.
-
-**NOTE:** Supervisor generates a repository ID from the first 8 characters of the lowercase URL SHA-1 hash. Use that ID with `supervisor_app` links (`https://my.home-assistant.io/redirect/supervisor_app/?app=<repo_id>_sc_telemetry`) and keep the repository URL stable.

@@ -15,7 +15,7 @@ https://github.com/PupFidget/Star-Citizen-2-MQTT
 - **Two Home Assistant Devices:** Groups `125` entities (`102` sensors and `23` safe controls) under **Star Citizen Active Ship** and **Star Citizen Pilot**.
 - **Dynamic Availability:** Marks ship entities `unavailable` when on foot and disables 5.0 / 5.1 controls during **LIVE 4.x** sessions.
 - **Safety Allowlist:** Enforces the 5.0 / 5.1 action allowlist and blocks `self_destruct` and `eject`.
-- **Ingress Web UI:** Displays connection health, detected patch mode (`4.x` vs `5.x`), live JSON telemetry, and a Mock Simulator toggle.
+- **Ingress Web UI (SC2M):** Displays connection health, detected patch mode (`4.x` vs `5.x`), live JSON telemetry, and a Mock Simulator toggle.
 
 ## Configuration
 

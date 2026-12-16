@@ -8,6 +8,21 @@
 
 [![Open your Home Assistant instance and show the add app repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FPupFidget%2FStar-Citizen-2-MQTT)
 
+## Table of Contents
+
+- [Overview and Key Features](#overview-and-key-features)
+  - [Architecture](#architecture)
+- [Notable Supported Sensors and Controls](#notable-supported-sensors-and-controls)
+- [Compatibility Matrix](#compatibility-matrix)
+- [Requirements and Prerequisites](#requirements-and-prerequisites)
+- [Security, Privacy, and Anti-Cheat (EAC) Safety](#security-privacy-and-anti-cheat-eac-safety)
+- [Home Assistant App Store](#home-assistant-app-store)
+- [Quick Start](#quick-start)
+- [Documentation Index](#documentation-index)
+- [Troubleshooting Summary](#troubleshooting-summary)
+- [Disclaimer and License](#disclaimer-and-license)
+- [AI-Assisted Development](#ai-assisted-development)
+
 ## Overview and Key Features
 
 **Star Citizen 2 MQTT** (**SC2M**) streams Star Citizen local telemetry to Home Assistant through MQTT Discovery.

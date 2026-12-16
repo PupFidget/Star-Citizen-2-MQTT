@@ -47,7 +47,7 @@
                     Icon="{ui:SymbolIcon DataHistogram24}"
                     TargetPageType="{x:Type views:SensorsPage}" />
                 <ui:NavigationViewItem
-                    Content="5.0 / 5.1 Controls"
+                    Content="5.0 Controls"
                     Icon="{ui:SymbolIcon ToggleLeft24}"
                     TargetPageType="{x:Type views:ControlsPage}" />
                 <ui:NavigationViewItem

@@ -823,4 +823,4 @@ def test_m2_dashboards_schema_lint_and_entity_coverage(filename: str, is_primary
     assert not unknown_entities, f"{filename} references unknown entities: {sorted(unknown_entities)}"
 
     missing_commands = expected_commands - referenced_entities
-    assert not missing_commands, f"{filename} is missing 5.0/5.1 allowlisted commands: {sorted(missing_commands)}"
+    assert not missing_commands, f"{filename} is missing 5.0 allowlisted commands: {sorted(missing_commands)}"

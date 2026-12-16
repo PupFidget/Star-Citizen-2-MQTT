@@ -110,8 +110,8 @@
     if (pm === "5.x") {
       el.patchModeBadge.className = "patch-badge patch-5x";
       el.patchModeBadge.textContent = st.actions_supported
-        ? "5.0 / 5.1 · Bidirectional"
-        : "5.0 / 5.1 · Read-Only Fallback";
+        ? "5.0 · Bidirectional"
+        : "5.0 · Read-Only Fallback";
     } else if (pm === "4.x") {
       el.patchModeBadge.className = "patch-badge patch-4x";
       el.patchModeBadge.textContent = "LIVE 4.x · Read-Only";

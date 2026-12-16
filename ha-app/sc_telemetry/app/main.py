@@ -12,18 +12,19 @@ from .config import AppConfig, load_config
 from .ingress import IngressServer
 from .mock_simulator import LocalMockSimulator
 from .mqtt_publisher import MqttPublisher
+from .privacy import configure_redacting_logging
 from .ws_server import TelemetryWsServer
 
 logger = logging.getLogger(__name__)
 
 
-def _configure_logging(level_name: str) -> None:
-    level = getattr(logging, level_name.upper(), logging.INFO)
-    logging.basicConfig(
-        level=level,
-        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-        stream=sys.stdout,
-    )
+def _configure_logging(
+    level_name: str,
+    *,
+    secrets: tuple[str, ...] = (),
+    scrub_lan_ips: bool = False,
+) -> None:
+    configure_redacting_logging(level_name, secrets=secrets, scrub_lan_ips=scrub_lan_ips)
 
 
 class TelemetryAppRunner:
@@ -104,13 +105,13 @@ class TelemetryAppRunner:
     async def start(self) -> None:
         loop = asyncio.get_running_loop()
         self.mqtt_publisher.set_event_loop(loop)
-        logger.info("Starting Star Citizen Telemetry App v%s config=%s", self._config.app_version, self._config.redacted_dict())
+        logger.info("Starting Star Citizen 2 MQTT (SC2M) App v%s config=%s", self._config.app_version, self._config.redacted_dict())
         self.mqtt_publisher.start()
         await self.ws_server.start()
         await self.ingress_server.start()
 
     async def stop(self) -> None:
-        logger.info("Shutting down Star Citizen Telemetry App")
+        logger.info("Shutting down Star Citizen 2 MQTT (SC2M) App")
         await self.mock_simulator.stop()
         await self.ingress_server.stop()
         await self.ws_server.stop()
@@ -129,7 +130,11 @@ class TelemetryAppRunner:
 
 async def _async_main() -> None:
     config = load_config()
-    _configure_logging(config.log_level)
+    _configure_logging(
+        config.log_level,
+        secrets=(config.ws_token, config.mqtt_password),
+        scrub_lan_ips=config.scrub_lan_ips,
+    )
     runner = TelemetryAppRunner(config)
 
     loop = asyncio.get_running_loop()

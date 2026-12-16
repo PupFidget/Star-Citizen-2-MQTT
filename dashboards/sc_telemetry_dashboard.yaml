@@ -43,7 +43,7 @@ views:
             grid_options:
               columns: 6
           - type: custom:material-menu-card
-            name: 5.0/5.1 Controls & Diagnostics
+            name: 5.0 Controls & Diagnostics
             label: Ship commands, doors, power & bridge status
             icon: m3r:tune
             tap_action:
@@ -701,7 +701,7 @@ views:
             grid_options:
               columns: 6
           - type: custom:material-menu-card
-            name: 5.0/5.1 Controls & Diagnostics
+            name: 5.0 Controls & Diagnostics
             label: Ship commands, doors, power & bridge status
             icon: m3r:tune
             tap_action:
@@ -879,7 +879,7 @@ views:
               columns: full
               rows: 4
 
-  - title: 5.0/5.1 Controls & Diagnostics
+  - title: 5.0 Controls & Diagnostics
     path: controls-diagnostics
     icon: m3r:tune
     type: sections
@@ -904,7 +904,7 @@ views:
       - type: grid
         cards:
           - type: heading
-            heading: Ship Toggle Controls (5.0/5.1)
+            heading: Ship Toggle Controls (5.0)
             heading_style: title
             icon: m3r:toggle_on
           - type: custom:material-button-card
@@ -1002,7 +1002,7 @@ views:
       - type: grid
         cards:
           - type: heading
-            heading: Ship & Door Actions (5.0/5.1)
+            heading: Ship & Door Actions (5.0)
             heading_style: title
             icon: m3rf:touch_app
           - type: custom:material-control-card

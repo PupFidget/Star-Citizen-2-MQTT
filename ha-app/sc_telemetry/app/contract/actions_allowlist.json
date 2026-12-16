@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "description": "Authoritative 5.0/5.1 safety allowlist, hard denylist patterns, hold_ms bounds, and Home Assistant MQTT Discovery entity bindings.",
+  "description": "Authoritative 5.0 safety allowlist, hard denylist patterns, hold_ms bounds, and Home Assistant MQTT Discovery entity bindings.",
   "denylist_patterns": [
     "(?:^|_)(self_destruct|eject)(?:_|$)"
   ],

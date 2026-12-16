@@ -115,6 +115,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private readonly BridgeWorkerClient _worker;
     private readonly EntityCatalog _catalog;
     private readonly CancellationTokenSource _bgCts = new();
+    private readonly object _liveLanMapLock = new();
+    private readonly Dictionary<string, string> _liveLanIpMap = new(StringComparer.OrdinalIgnoreCase);
     private bool _suppressEntityChange;
 
     public MainViewModel()
@@ -216,6 +218,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty] private string _rateWarningMessage = "";
     [ObservableProperty] private bool _exposeUecBalance = true;
     [ObservableProperty] private bool _stripEntityIds = true;
+    [ObservableProperty] private bool _scrubLanIpsInLogs;
 
     // Testing & Logs
     [ObservableProperty] private bool _mockMode;
@@ -293,6 +296,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         GravityDeadband = s.GravityDeadband;
         ExposeUecBalance = s.ExposeUecBalance;
         StripEntityIds = s.StripEntityIds;
+        ScrubLanIpsInLogs = s.ScrubLanIpsInLogs;
         MockMode = s.MockMode;
         MockScenario = s.MockScenario;
         RecordPath = s.RecordPath;
@@ -341,6 +345,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             GravityDeadband = Math.Clamp(GravityDeadband, 0.0, 0.1),
             ExposeUecBalance = ExposeUecBalance,
             StripEntityIds = StripEntityIds,
+            ScrubLanIpsInLogs = ScrubLanIpsInLogs,
             DisabledSensors = disabledSensors,
             DisabledControls = disabledControls,
             MockMode = MockMode,
@@ -662,7 +667,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
         catch (Exception ex)
         {
-            LastWorkerError = PrivacyScrubber.Scrub(ex.Message, [updated.WsToken, updated.MqttPassword]);
+            LastWorkerError = ScrubLive(ex.Message, [updated.WsToken, updated.MqttPassword]);
             SaveFeedbackMessage = $"Failed to start bridge: {LastWorkerError}";
         }
         RefreshChecklist();
@@ -715,18 +720,19 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private void CopyDiagnostics()
     {
         var secrets = new[] { WsToken, MqttPassword };
+        var exportLanMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var sb = new StringBuilder();
-        sb.AppendLine("=== Star Citizen Telemetry Bridge Diagnostics (Redacted) ===");
+        sb.AppendLine("=== Star Citizen 2 MQTT (SC2M) Diagnostics (Redacted) ===");
         sb.AppendLine($"Bridge: {BridgeStateLabel} | Patch: {PatchModeLabel} | Game: {GameStateLabel} | HA WS: {HaConnectionLabel} ({FrameRateHz:0.0} Hz)");
         sb.AppendLine($"gRPC Status: {GrpcConfigStatusLine}");
         sb.AppendLine($"Config: {ConfigStore.ExportRedactedJson(CollectSettings())}");
         sb.AppendLine("=== Recent Logs ===");
         foreach (var entry in LogEntries.TakeLast(100))
         {
-            sb.AppendLine(PrivacyScrubber.Scrub(entry.FormattedLine, secrets));
+            sb.AppendLine(entry.FormattedLine);
         }
-        Clipboard.SetText(PrivacyScrubber.Scrub(sb.ToString(), secrets));
-        SaveFeedbackMessage = "Redacted diagnostics copied to clipboard.";
+        Clipboard.SetText(PrivacyScrubber.Scrub(sb.ToString(), secrets, scrubLanIps: true, lanIpMap: exportLanMap));
+        SaveFeedbackMessage = "Redacted diagnostics copied to clipboard (secrets, usernames, and IPs masked).";
     }
 
     [RelayCommand]
@@ -781,7 +787,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             BridgeStateLabel = ev.Running ? (ev.SourceMode == "mock" ? "Running (Mock)" : "Running") : "Stopped";
             PatchModeLabel = ev.PatchMode switch
             {
-                "5.x" => ev.ActionsSupported ? "5.0 / 5.1 PTU (Actions Enabled)" : "5.x (Read-Only)",
+                "5.x" => ev.ActionsSupported ? "5.0 PTU (Actions Enabled)" : "5.x (Read-Only)",
                 "4.x" => "LIVE 4.x (Read-Only)",
                 _ => "Waiting for Telemetry",
             };
@@ -790,22 +796,37 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 : "Waiting for Star Citizen (:2942)";
             HaConnectionLabel = ev.WsConnected ? "Connected (Authenticated)" : (ev.MqttConnected ? "Connected (MQTT)" : "Connecting / Offline");
             FrameRateHz = ev.FrameRateHz;
-            LastWorkerError = ev.Error ?? "";
+            LastWorkerError = ScrubLive(ev.Error, [WsToken, MqttPassword]);
             RefreshChecklist();
         });
     }
 
     private void OnWorkerLogReceived(WorkerLogEvent ev)
     {
+        var secrets = new[] { WsToken, MqttPassword };
+        var cleanLogger = ScrubLive(ev.Logger, secrets);
+        var cleanMessage = ScrubLive(ev.Message, secrets);
         Application.Current?.Dispatcher.Invoke(() =>
         {
             var timestamp = DateTime.Now.ToString("HH:mm:ss");
-            LogEntries.Add(new LogEntryViewModel(timestamp, ev.Level, ev.Logger, ev.Message));
+            LogEntries.Add(new LogEntryViewModel(timestamp, ev.Level, cleanLogger, cleanMessage));
             while (LogEntries.Count > MaxLogEntries)
             {
                 LogEntries.RemoveAt(0);
             }
         });
+    }
+
+    private string ScrubLive(string? text, string[] secrets)
+    {
+        lock (_liveLanMapLock)
+        {
+            return PrivacyScrubber.Scrub(
+                text,
+                secrets,
+                scrubLanIps: ScrubLanIpsInLogs,
+                lanIpMap: _liveLanIpMap);
+        }
     }
 
     private void OnWorkerExited(int exitCode)

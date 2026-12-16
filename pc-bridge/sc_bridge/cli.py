@@ -22,7 +22,7 @@ from .capability import CapabilityDetector
 from .grpc_client import GrpcTelemetrySource
 from .mock_source import MockTelemetrySource
 from .normalizer import TelemetryNormalizer
-from .privacy import RedactingLogFilter
+from .privacy import RedactingLogFilter, attach_redacting_logging, scrub_sensitive_text
 from .recorder import ReplaySourceAdapter, TelemetryRecorder
 from .throttler import DEFAULT_MAX_HZ, TelemetryThrottler
 from .ws_transport import DEFAULT_MAX_WS_MSG_SIZE, WebSocketTransport, is_non_loopback_ws_url
@@ -162,6 +162,7 @@ class BridgeConfig:
     disabled_sensors: list[str] = field(default_factory=list)
     disabled_controls: list[str] = field(default_factory=list)
     command_rate_limit_per_sec: int = 5
+    scrub_lan_ips: bool = False
     log_level: str = "INFO"
 
 
@@ -802,7 +803,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--disabled-controls",
         default=os.environ.get("SC_DISABLED_CONTROLS", ""),
-        help="Comma-separated 5.0/5.1 control entity IDs to hide/disable",
+        help="Comma-separated 5.0 control entity IDs to hide/disable",
     )
     parser.add_argument(
         "--ipc-stdio",
@@ -918,6 +919,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Redact PII (uec_balance and entity IDs) in --record exports",
     )
     parser.add_argument(
+        "--scrub-lan-ips",
+        action=argparse.BooleanOptionalAction,
+        default=_env_bool("SC_SCRUB_LAN_IPS", False),
+        help="Mask private RFC 1918 / LAN IPs in live logs (public IPs are always redacted; loopback is preserved)",
+    )
+    parser.add_argument(
         "--log-level",
         default=os.environ.get("SC_LOG_LEVEL", "INFO"),
         help="Logging level (DEBUG, INFO, WARNING, ERROR)",
@@ -957,6 +964,7 @@ def config_from_args(args: argparse.Namespace) -> BridgeConfig:
         redact_pii=bool(args.redact_pii),
         disabled_sensors=disabled_sensors,
         disabled_controls=disabled_controls,
+        scrub_lan_ips=bool(args.scrub_lan_ips),
         log_level=str(args.log_level).upper(),
     )
 
@@ -994,8 +1002,9 @@ def main(argv: list[str] | None = None) -> int:
         level=getattr(logging, config.log_level, logging.INFO),
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
-    logging.getLogger().addFilter(
-        RedactingLogFilter([config.ws_token, config.mqtt_password])
+    attach_redacting_logging(
+        logging.getLogger(),
+        RedactingLogFilter([config.ws_token, config.mqtt_password], scrub_lan_ips=config.scrub_lan_ips),
     )
 
     try:

@@ -99,7 +99,7 @@ This App only receives and translates telemetry inside Home Assistant OS. Comple
 1. **Install Mosquitto Broker:** Install and start the **Mosquitto broker** App in **Settings** > **Apps** (unless using an external **MQTT Broker**).
 2. **Set Up the MQTT Integration:** Open **Settings** > **Devices & services**, verify the built-in **MQTT** [integration](https://contributors.home-assistant.io/glossary/integration/) is configured, and confirm it connects to Mosquitto.
 3. **Install Windows Telemetry Bridge:** On your Windows 11 gaming PC, download and install the `.msi` from `https://github.com/PupFidget/Star-Citizen-2-MQTT/releases`.
-4. **Enable Star Citizen Telemetry:** Turn on `GRPC_CLIENT_SERVER_ENABLED` (LIVE 4.x) or `USER.cfg` flags (5.0/5.1 PTU) in **Server & gRPC**, then restart RSI Launcher and Star Citizen.
+4. **Enable Star Citizen Telemetry:** Turn on `GRPC_CLIENT_SERVER_ENABLED` (LIVE 4.x) or `USER.cfg` flags (5.0 PTU) in **Server & gRPC**, then restart RSI Launcher and Star Citizen.
 5. **Generate and Sync the Bearer Token:** Click **Generate** and **Copy** in **Windows Telemetry Bridge**, paste into `ws_token` here, restart this App, and click **Test Connection** on Windows.
 6. **Check LAN Firewall:** Ensure TCP port `8765` (or your `ws_port`) accepts LAN connections from your gaming PC.
 7. **Import a Lovelace Dashboard:** Copy YAML from `dashboards/` on GitHub into a dashboard whose **URL** path is `star-citizen`.
@@ -120,7 +120,7 @@ This App only receives and translates telemetry inside Home Assistant OS. Comple
 
 - **Game Spawn Requirement:** Star Citizen exposes `127.0.0.1:2942` only while your character is spawned in the universe.
 - **LIVE 4.x Read-Only:** LIVE `4.x` supports telemetry sensors only. All `23` switch and button controls remain `Unavailable` during `4.x` sessions.
-- **5.0 / 5.1 PTU Endpoint Availability:** Cloud Imperium Games can toggle the PTU gRPC server or `TriggerGameAction` RPCs across builds. Use Mock Mode for offline testing.
+- **5.0 PTU Endpoint Availability:** Cloud Imperium Games can toggle the PTU gRPC server or `TriggerGameAction` RPCs across builds. Use Mock Mode for offline testing.
 - **Blocked Destructive Actions:** Destructive controls (`self_destruct`, `eject`, and weapon fire) are permanently disabled by the safety allowlist.
 - **Unencrypted `ws://` LAN Caveat:** Using `ws://` transmits telemetry and `ws_token` unencrypted on your LAN. Enable `ws_ssl: true` (`wss://`) on shared or untrusted networks.
 - **Home Assistant Recorder Load:** Setting polling rates above `5 Hz` increases Mosquitto and SD-card/SSD database writes on Raspberry Pi hosts.
@@ -133,12 +133,16 @@ This App only receives and translates telemetry inside Home Assistant OS. Comple
 Report bugs, share logs, or ask setup questions on GitHub Issues:
 https://github.com/PupFidget/Star-Citizen-2-MQTT/issues
 
-**WARNING:** Scrub any personal IP addresses, Windows usernames, and **Bearer Token** values before pasting logs into a public issue.
+**NOTE:** **Home Assistant App** and **Windows Telemetry Bridge** automatically redact **Bearer Token** secrets, **MQTT Broker** passwords, Windows usernames, and public IP addresses (`<PUBLIC_IP_REDACTED>`) in logs, while preserving `127.0.0.1:2942`.
+
+**NOTE:** Use **Copy Diagnostics** in **Windows Telemetry Bridge** (**Tools & Logs**) to mask private LAN IP addresses as `<LAN_IP_1>` automatically, or set `SC_SCRUB_LAN_IPS=true` for container logs.
+
+**WARNING:** Review pasted logs to confirm no private LAN IP addresses, custom URLs, or secrets remain before posting a public issue.
 
 When reporting a bug, please include:
 
 - Your Home Assistant OS version and hardware (for example Raspberry Pi 5).
-- Your Star Citizen version (`LIVE 4.x` vs. `5.0/5.1 PTU`) or Mock Mode status.
+- Your Star Citizen version (`LIVE 4.x` vs. `5.0 PTU`) or Mock Mode status.
 - Redacted App logs from **Settings** > **Apps** > **Star Citizen 2 MQTT** > **Log** and **Windows Telemetry Bridge** (**Tools & Logs**).
 
 ---
@@ -154,4 +158,10 @@ See `LICENSE` in the repository root (`https://github.com/PupFidget/Star-Citizen
 
 This is an unofficial community project with no affiliation with Cloud Imperium Games or Home Assistant.
 
-**AI Disclosure:** This entire system (code, Home Assistant App, Windows GUI, installer, and documentation) was created using AI. Review configurations and security settings before running in production.
+## AI-Assisted Development
+
+Star Citizen 2 MQTT (SC2M) was developed with the assistance of large language models (LLMs) to help write, refactor, and document the Windows Bridge, Home Assistant App, and installer.
+
+- **Human-in-the-loop:** Architecture decisions, security boundaries, and live testing against Star Citizen and Home Assistant are handled manually.
+- **No AI at runtime:** The installed software runs completely locally with zero AI services, cloud telemetry, or external API calls.
+- **Contributions welcome:** If you spot a bug, edge case, or cleaner way to implement something, feel free to open an issue or pull request.

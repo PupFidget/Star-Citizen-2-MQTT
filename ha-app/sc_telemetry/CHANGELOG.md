@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-16
+
+### Added
+
+- Automatic log redaction for **Bearer Token** values, **MQTT Broker** passwords, local user profile paths, and Windows usernames across `pc-bridge`, `ha-app`, and `windows-app` (including handler-level child logger and exception traceback scrubbing).
+- Tiered smart IP sanitization across all three components: loopback (`127.0.0.0/8`, `::1`) and unspecified bind addresses (`0.0.0.0`, `::`) remain visible; public IPv4/IPv6 addresses are always redacted to `<PUBLIC_IP_REDACTED>` (preserving `:port`); private LAN and overlay IPs stay visible in live logs by default and map consistently to `<LAN_IP_1>`, `<LAN_IP_2>`, ... in **Copy Diagnostics**.
+- Optional **Scrub LAN IPs in Live Logs** toggle in **Windows Telemetry Bridge** (**Tools & Logs** > **Privacy**), `--scrub-lan-ips` / `SC_SCRUB_LAN_IPS` in `pc-bridge`, and `SC_SCRUB_LAN_IPS` in `ha-app` with live IPC reconfiguration.
+
+### Changed
+
+- Removed all Star Citizen `5.1` references across code, contracts, dashboards, UI labels, and documentation to align cleanly with **LIVE 4.x** and **5.0 PTU**.
+- Updated the **AI-Assisted Development** disclosure in `README.md` and `ha-app/sc_telemetry/DOCS.md`.
+- Bumped `ha-app/sc_telemetry/config.yaml` App version to `1.1.0` and synchronized documentation (`README.md`, `docs/SETUP.md`, `docs/windows-pc-setup.md`, `ha-app/sc_telemetry/DOCS.md`).
+
 ## [1.0.6] - 2026-12-16
 
 ### Added
@@ -73,12 +87,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **PC Telemetry Bridge (`pc-bridge/`):** Python 3.12 gRPC client for Star Citizen (`127.0.0.1:2942`) with exponential-backoff reconnect, LIVE `4.x` vs. `5.0`/`5.1` PTU capability detection, rate/delta throttling, `--mock`, `--record`/`--replay`, direct-to-MQTT mode, stdin/stdout IPC controller, and safe action allowlist (`self_destruct` and `eject` permanently blocked).
-- **Home Assistant App (`ha-app/sc_telemetry/`):** Multi-arch (`amd64`/`aarch64`) Supervisor App with `mqtt:need` auto-discovery, MQTT Discovery across `125` entities (`102` sensors + `23` safe `5.0`/`5.1` controls) grouped under **Star Citizen Active Ship** and **Star Citizen Pilot**, dynamic availability and LWT status, non-root `sc_telemetry` execution, and **Ingress** status UI with built-in Mock Simulator.
+- **PC Telemetry Bridge (`pc-bridge/`):** Python 3.12 gRPC client for Star Citizen (`127.0.0.1:2942`) with exponential-backoff reconnect, LIVE `4.x` vs. `5.0` PTU capability detection, rate/delta throttling, `--mock`, `--record`/`--replay`, direct-to-MQTT mode, stdin/stdout IPC controller, and safe action allowlist (`self_destruct` and `eject` permanently blocked).
+- **Home Assistant App (`ha-app/sc_telemetry/`):** Multi-arch (`amd64`/`aarch64`) Supervisor App with `mqtt:need` auto-discovery, MQTT Discovery across `125` entities (`102` sensors + `23` safe `5.0` controls) grouped under **Star Citizen Active Ship** and **Star Citizen Pilot**, dynamic availability and LWT status, non-root `sc_telemetry` execution, and **Ingress** status UI with built-in Mock Simulator.
 - **Windows 11 Desktop App & Per-User Installer (`windows-app/`, `windows-installer/`):** `.NET 9` Fluent UI + System Tray configuration app, 256-bit CSPRNG Bearer Token generator with DPAPI encryption, atomic `USER.cfg` editor, PyInstaller `--onedir` (`upx=False`) bundled worker, and WiX per-user `.msi` installer.
 - **Dashboards, Tests & CI (`dashboards/`, `tests/`, `.github/workflows/release.yml`):** Material Symbols and pure-native Lovelace Sections dashboards, Dockerized end-to-end integration tests, `pip-audit` and NuGet vulnerability audits, `.gitignore` hardening, and automated GitHub Releases.
 
-[Unreleased]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.6...HEAD
+[Unreleased]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.6...v1.1.0
 [1.0.6]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.3...v1.0.4

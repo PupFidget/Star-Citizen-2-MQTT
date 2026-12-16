@@ -3,8 +3,8 @@
 Machine-readable contract files shared between `pc-bridge/`, `ha-app/`, and `windows-app/`:
 
 - `sc_telemetry_contract.schema.json` — JSON Schema Draft 2020-12 validating every WebSocket envelope (`hello`, `hello_ack`, `telemetry`, `command`, `command_ack`, `status`, `config_update`, `ping`, `pong`) and all normalized telemetry fields derived from `proto/sc_telemetry_v1.proto`. Supports `schema_version` `"1.0.0"` and `"1.1.0"`.
-- `actions_allowlist.json` — Authoritative 5.0/5.1 safety allowlist (23 actions), hard denylist regex (`self_destruct`, `eject`), `hold_ms` bounds (`50..5000`, default `500`), and Home Assistant MQTT Discovery entity bindings (`switch` / `button`).
-- `entity_catalog.json` — Authoritative catalog of all 125 Home Assistant entities (102 sensors/diagnostics + 23 5.0/5.1 controls) with categories, telemetry groups, presets, and tooltips.
+- `actions_allowlist.json` — Authoritative 5.0 safety allowlist (23 actions), hard denylist regex (`self_destruct`, `eject`), `hold_ms` bounds (`50..5000`, default `500`), and Home Assistant MQTT Discovery entity bindings (`switch` / `button`).
+- `entity_catalog.json` — Authoritative catalog of all 125 Home Assistant entities (102 sensors/diagnostics + 23 5.0 controls) with categories, telemetry groups, presets, and tooltips.
 
 > **Packaging Parity Rule**: Because Home Assistant Supervisor builds `ha-app/sc_telemetry/` with itself as the Docker build context, `ha-app/sc_telemetry/app/contract/` holds a synced copy of `sc_telemetry_contract.schema.json`, `actions_allowlist.json`, and `entity_catalog.json`. Unit tests (`ha-app/tests/test_contract_parity.py`) enforce exact JSON equality with `shared/contract/`.
 
@@ -70,8 +70,8 @@ Entity availability bindings (`availability_mode: "all"`):
 - **Diagnostics (`sc_bridge_*`, `sc_pilot_last_event`)**: `status` only (visible even in menus).
 - **Pilot Telemetry**: `status` + `bridge/availability` + `pilot/availability`.
 - **Ship Telemetry**: `status` + `bridge/availability` + `ship/availability`.
-- **5.0/5.1 Ship Commands**: `status` + `bridge/availability` + `ship/availability` + `actions/availability`.
-- **5.0/5.1 Pilot Commands (`sc_cmd_pilot_exit_seat`)**: `status` + `bridge/availability` + `pilot/availability` + `actions/availability`.
+- **5.0 Ship Commands**: `status` + `bridge/availability` + `ship/availability` + `actions/availability`.
+- **5.0 Pilot Commands (`sc_cmd_pilot_exit_seat`)**: `status` + `bridge/availability` + `pilot/availability` + `actions/availability`.
 
 ---
 

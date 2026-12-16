@@ -15,12 +15,12 @@ Follow this sequence to configure telemetry, verify your connection, and import 
 5. Close both Star Citizen and the RSI Launcher completely if either is open.
 6. Reopen the RSI Launcher and launch Star Citizen so the game reads the new environment variable.
 
-### Option B: 5.0 / 5.1 PTU (Telemetry and Safe Controls)
+### Option B: 5.0 PTU (Telemetry and Safe Controls)
 
 **NOTE:** The bridge backs up your existing `USER.cfg` as `USER.cfg.bak` before making atomic edits.
 
 1. Open **Server & gRPC** in **Windows Telemetry Bridge**.
-2. Expand **5.0 / 5.1 PTU Telemetry & Actions (USER.cfg)**.
+2. Expand **5.0 PTU Telemetry & Actions (USER.cfg)**.
 3. Select your PTU folder (for example `<STAR_CITIZEN_INSTALL_DIR>\PTU`), or click **Browse...** to locate it.
 4. Enable `server.game.telemetry.enabled = 1`.
 5. Enable `server.game.telemetry.trigger.actions.enabled = 1`.
@@ -53,8 +53,8 @@ Follow this sequence to configure telemetry, verify your connection, and import 
 
 1. Select **Sensors** in the left navigation pane.
 2. Turn off any sensors you do not track in Home Assistant, and click **Save & Apply**.
-3. Select **5.0 / 5.1 Controls** in the left navigation pane.
-4. Review and enable or disable individual 5.0 / 5.1 switches and buttons.
+3. Select **5.0 Controls** in the left navigation pane.
+4. Review and enable or disable individual 5.0 switches and buttons.
 
 **CAUTION:** High telemetry rates above `5 Hz` increase Mosquitto traffic and Home Assistant Recorder database writes. On a Raspberry Pi, keep **Numeric Telemetry Max Publish Rate (Hz)** at `5 Hz` or lower.
 
@@ -99,3 +99,18 @@ Choose either the Material Symbols dashboard ([sc_telemetry_dashboard.yaml](../d
 7. Click the top-right three-dot menu and select **Raw configuration editor**.
 8. Replace all editor contents with your copied YAML.
 9. Click **Save**, close the editor, and verify all three dashboard tabs (**Flight & Ship**, **Pilot & Vitals**, **Controls & Diagnostics**).
+
+---
+
+## 6. Privacy Controls and Redacted Diagnostics
+
+**Windows Telemetry Bridge** automatically redacts **Bearer Token** secrets, **MQTT Broker** passwords, Windows usernames, and public IP addresses in all live logs.
+
+1. Select **Tools & Logs** in the left navigation pane.
+2. Under **Privacy**, review **Expose aUEC Wallet Balance** and **Strip Numeric Entity IDs from Ship & Weapon Names**.
+3. Turn on **Scrub LAN IPs in Live Logs** if you want private LAN IP addresses masked as `<LAN_IP_1>` in the live viewer.
+
+**NOTE:** Local loopback `127.0.0.1:2942` always stays visible so you can verify Star Citizen gRPC connectivity.
+
+4. Click **Copy Diagnostics** above **Scrubbed Bridge Logs** when preparing a bug report or GitHub issue.
+5. Verify that tokens, usernames, public IPs (`<PUBLIC_IP_REDACTED>`), and private LAN IPs (`<LAN_IP_1>`) are masked before sharing.

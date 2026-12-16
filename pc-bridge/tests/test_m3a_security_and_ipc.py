@@ -214,28 +214,56 @@ def test_ws_transport_tls_warning_and_limits(tmp_path: Path) -> None:
 def test_privacy_scrub_and_log_filter() -> None:
     text = (
         r'Authorization: Bearer super-secret-tok path=C:\Users\TestUser\AppData\Local\x '
+        r'json="C:\\Users\\SecondUser\\cfg.json" fwd=c:/Users/ThirdUser/log '
+        r'--ws-token cli-tok-99 ?token=qry-tok-77 user=DESKTOP\CustomPilot '
         'mqtt_password=my-mqtt-pass /home/alice/file'
     )
-    scrubbed = scrub_sensitive_text(text, secrets=["super-secret-tok", "my-mqtt-pass"])
-    assert "super-secret-tok" not in scrubbed
-    assert "my-mqtt-pass" not in scrubbed
-    assert "TestUser" not in scrubbed
-    assert "alice" not in scrubbed
-    assert "[REDACTED]" in scrubbed
-
-    filt = RedactingLogFilter(["top-secret-token"])
-    rec = logging.LogRecord(
-        name="test",
-        level=logging.INFO,
-        pathname=__file__,
-        lineno=1,
-        msg="Token=%s path=%s",
-        args=("top-secret-token", r"C:\Users\PilotUser\config.json"),
-        exc_info=None,
+    scrubbed = scrub_sensitive_text(
+        text,
+        secrets=["super-secret-tok", "my-mqtt-pass"],
+        usernames=["CustomPilot"],
     )
-    assert filt.filter(rec) is True
-    assert "top-secret-token" not in rec.msg
-    assert "PilotUser" not in rec.msg
+    for leaked in (
+        "super-secret-tok",
+        "my-mqtt-pass",
+        "cli-tok-99",
+        "qry-tok-77",
+        "TestUser",
+        "SecondUser",
+        "ThirdUser",
+        "CustomPilot",
+        "alice",
+    ):
+        assert leaked not in scrubbed
+    assert "[REDACTED]" in scrubbed
+    assert "<REDACTED>" in scrubbed
+
+    # Handler-level redaction must sanitize child logger records and exception tracebacks
+    from sc_bridge.privacy import attach_redacting_logging
+
+    buf = io.StringIO()
+    handler = logging.StreamHandler(buf)
+    test_root = logging.getLogger("test_redaction_root")
+    test_root.handlers.clear()
+    test_root.propagate = False
+    test_root.setLevel(logging.INFO)
+    test_root.addHandler(handler)
+    redactor = RedactingLogFilter(["top-secret-token"], usernames=["CustomPilot"])
+    attach_redacting_logging(test_root, redactor)
+
+    child_logger = logging.getLogger("test_redaction_root.child")
+    try:
+        raise RuntimeError(r"Bearer top-secret-token C:\Users\PilotUser\config.json user=CustomPilot")
+    except RuntimeError:
+        child_logger.exception("Child failure for CustomPilot with ws_token=top-secret-token")
+
+    logged_output = buf.getvalue()
+    assert "top-secret-token" not in logged_output
+    assert "PilotUser" not in logged_output
+    assert "CustomPilot" not in logged_output
+    assert "[REDACTED]" in logged_output
+    assert "<REDACTED>" in logged_output
+    test_root.handlers.clear()
 
 
 @pytest.mark.asyncio
@@ -291,3 +319,93 @@ async def test_ipc_worker_controller_lifecycle_and_redaction() -> None:
     assert "ipc-secret-token-value" not in raw_output
     lines = [json.loads(line) for line in raw_output.strip().splitlines() if line.strip()]
     assert any(item["event"] == "status" for item in lines)
+
+
+@pytest.mark.asyncio
+async def test_tiered_smart_ip_sanitization_and_ipc_live_toggle() -> None:
+    lan_pi = "192." + "168.1.50"
+    lan_docker = "172." + "30.32.2"
+    lan_pc = "10." + "0.0.9"
+    tailscale_ip = "100." + "64.12.34"
+    sample = (
+        f"grpc=127.0.0.1:2942 v6loop=[::1]:8765 bind=0.0.0.0:8765 :: "
+        f"pub4=8.8.8.8:8765 pub4b=93.184.216.34 pub6=[2001:4860:4860::8888]:8765 bare6=2001:4860:4860::8844 "
+        f"pi={lan_pi}:8765 docker={lan_docker} pc={lan_pc} pi2={lan_pi}:8123 ts={tailscale_ip} ll6=fe80::1%eth0 "
+        f"ver=v1.0.6 ver4=v1.2.3.4 time=12:34:56 mac=aa:bb:cc:dd:ee:ff"
+    )
+
+    # Live default (scrub_lan_ips=False): loopback & LAN preserved; public ALWAYS redacted
+    live_default = scrub_sensitive_text(sample, scrub_lan_ips=False)
+    assert "127.0.0.1:2942" in live_default
+    assert "[::1]:8765" in live_default
+    assert "0.0.0.0:8765" in live_default
+    assert f"{lan_pi}:8765" in live_default
+    assert lan_docker in live_default
+    assert lan_pc in live_default
+    assert tailscale_ip in live_default
+    assert "fe80::1%eth0" in live_default
+    assert "8.8.8.8" not in live_default
+    assert "93.184.216.34" not in live_default
+    assert "2001:4860:4860::8888" not in live_default
+    assert "2001:4860:4860::8844" not in live_default
+    assert "<PUBLIC_IP_REDACTED>:8765" in live_default
+    assert "[<PUBLIC_IP_REDACTED>]:8765" in live_default
+    assert "v1.0.6" in live_default
+    assert "v1.2.3.4" in live_default
+    assert "12:34:56" in live_default
+    assert "aa:bb:cc:dd:ee:ff" in live_default
+
+    # Scrubbed LAN mode (scrub_lan_ips=True): consistent <LAN_IP_N> tokens, loopback still preserved
+    # Note: IPv6 passes run before IPv4 pass, so fe80::1 receives <LAN_IP_1>, then IPv4 LAN IPs receive <LAN_IP_2>..5
+    lan_map: dict[str, str] = {}
+    masked = scrub_sensitive_text(sample, scrub_lan_ips=True, lan_ip_map=lan_map)
+    assert "127.0.0.1:2942" in masked
+    assert "[::1]:8765" in masked
+    assert "0.0.0.0:8765" in masked
+    assert lan_pi not in masked
+    assert lan_docker not in masked
+    assert lan_pc not in masked
+    assert tailscale_ip not in masked
+    assert "fe80::1" not in masked
+    assert "<LAN_IP_1>" in masked
+    assert "%eth0" not in masked
+    assert "<LAN_IP_2>:8765" in masked
+    assert "<LAN_IP_2>:8123" in masked  # Same host reuses <LAN_IP_2>
+    assert "<LAN_IP_3>" in masked
+    assert "<LAN_IP_4>" in masked
+    assert "<LAN_IP_5>" in masked
+    assert "v1.2.3.4" in masked
+
+    # IPC live update_config toggles RedactingLogFilter.scrub_lan_ips without restarting runner
+    out_buf = io.StringIO()
+    in_buf = io.StringIO("")
+    controller = IpcWorkerController(in_buf, out_buf, status_interval=0.5)
+    await controller.handle_command_dict(
+        {
+            "cmd": "start",
+            "config": {
+                "mock": True,
+                "ws_url": "ws://127.0.0.1:19999/ws",
+                "ws_token": "tok",
+                "scrub_lan_ips": False,
+            },
+        }
+    )
+    assert lan_pi in controller._redactor.scrub(f"ws={lan_pi}:8765")
+    assert "<PUBLIC_IP_REDACTED>:8765" in controller._redactor.scrub("pub=8.8.8.8:8765")
+
+    await controller.handle_command_dict(
+        {
+            "cmd": "update_config",
+            "config": {
+                "mock": True,
+                "ws_url": "ws://127.0.0.1:19999/ws",
+                "ws_token": "tok",
+                "scrub_lan_ips": True,
+            },
+        }
+    )
+    scrubbed_after = controller._redactor.scrub(f"ws={lan_pi}:8765")
+    assert lan_pi not in scrubbed_after
+    assert "<LAN_IP_1>:8765" in scrubbed_after
+    await controller.handle_command_dict({"cmd": "stop"})

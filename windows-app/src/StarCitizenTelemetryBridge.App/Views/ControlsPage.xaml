@@ -4,17 +4,17 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:sys="clr-namespace:System;assembly=System.Runtime"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="5.0 / 5.1 Controls">
+    Title="5.0 Controls">
     <ScrollViewer Padding="24,16">
         <StackPanel MaxWidth="920">
-            <ui:TextBlock Margin="0,0,0,4" FontTypography="Title" Text="5.0 / 5.1 Ship &amp; Pilot Controls" />
+            <ui:TextBlock Margin="0,0,0,4" FontTypography="Title" Text="5.0 Ship &amp; Pilot Controls" />
             <ui:TextBlock
                 Margin="0,0,0,14"
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                 Text="Enable or disable individual Home Assistant switches and buttons. Disabled controls are removed from Home Assistant Discovery and blocked on both the HA App and PC Bridge." />
 
             <ui:InfoBar
-                Title="5.0 / 5.1 PTU Only"
+                Title="5.0 PTU Only"
                 Margin="0,0,0,10"
                 IsClosable="False"
                 IsOpen="True"
@@ -61,7 +61,7 @@
                     Command="{Binding SetAllControlsCommand}"
                     Content="Disable All (Read-Only)"
                     Icon="{ui:SymbolIcon DismissCircle24}"
-                    ToolTip="Disable all Home Assistant control entities even on 5.0/5.1 PTU.">
+                    ToolTip="Disable all Home Assistant control entities even on 5.0 PTU.">
                     <ui:Button.CommandParameter>
                         <sys:Boolean>False</sys:Boolean>
                     </ui:Button.CommandParameter>

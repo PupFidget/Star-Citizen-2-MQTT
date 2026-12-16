@@ -72,11 +72,11 @@
             <ui:CardExpander Margin="0,0,0,18" Icon="{ui:SymbolIcon DocumentSettings20}" IsExpanded="False">
                 <ui:CardExpander.Header>
                     <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="5.0 / 5.1 PTU Telemetry &amp; Actions (USER.cfg)" />
+                        <ui:TextBlock FontTypography="BodyStrong" Text="5.0 PTU Telemetry &amp; Actions (USER.cfg)" />
                         <ui:TextBlock
                             FontTypography="Caption"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Safely edits USER.cfg (with USER.cfg.bak backup) to enable 5.0/5.1 telemetry and safe action RPCs." />
+                            Text="Safely edits USER.cfg (with USER.cfg.bak backup) to enable 5.0 telemetry and safe action RPCs." />
                     </StackPanel>
                 </ui:CardExpander.Header>
                 <StackPanel Margin="0,6,0,0">
@@ -104,14 +104,14 @@
                         <ui:CardControl.Header>
                             <ui:TextBlock Text="server.game.telemetry.enabled = 1" />
                         </ui:CardControl.Header>
-                        <ui:ToggleSwitch IsChecked="{Binding PtuTelemetryEnabled, Mode=TwoWay}" ToolTip="Enables local gRPC telemetry server in 5.0/5.1 PTU USER.cfg." />
+                        <ui:ToggleSwitch IsChecked="{Binding PtuTelemetryEnabled, Mode=TwoWay}" ToolTip="Enables local gRPC telemetry server in 5.0 PTU USER.cfg." />
                     </ui:CardControl>
 
                     <ui:CardControl Margin="0,0,0,10">
                         <ui:CardControl.Header>
                             <ui:TextBlock Text="server.game.telemetry.trigger.actions.enabled = 1" />
                         </ui:CardControl.Header>
-                        <ui:ToggleSwitch IsChecked="{Binding PtuActionsEnabled, Mode=TwoWay}" ToolTip="Enables safe 5.0/5.1 TriggerGameAction RPCs in USER.cfg." />
+                        <ui:ToggleSwitch IsChecked="{Binding PtuActionsEnabled, Mode=TwoWay}" ToolTip="Enables safe 5.0 TriggerGameAction RPCs in USER.cfg." />
                     </ui:CardControl>
 
                     <ui:Button

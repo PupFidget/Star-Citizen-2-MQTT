@@ -79,6 +79,7 @@ class AppConfig:
     mqtt_client_id: str = "sc_telemetry_ha_app"
     discovery_prefix: str = "homeassistant"
     topic_prefix: str = "starcitizen/telemetry"
+    scrub_lan_ips: bool = False
     log_level: str = "info"
     app_version: str = __version__
 
@@ -108,6 +109,7 @@ class AppConfig:
             "mqtt_client_id": self.mqtt_client_id,
             "discovery_prefix": self.discovery_prefix,
             "topic_prefix": self.topic_prefix,
+            "scrub_lan_ips": self.scrub_lan_ips,
             "log_level": self.log_level,
             "app_version": self.app_version,
         }
@@ -175,6 +177,7 @@ def load_config(
 
     discovery_prefix = str(env.get("SC_DISCOVERY_PREFIX", "homeassistant") or "homeassistant").strip("/")
     topic_prefix = str(env.get("SC_TOPIC_PREFIX", "starcitizen/telemetry") or "starcitizen/telemetry").strip("/")
+    scrub_lan_ips = _parse_bool(_pick("SC_SCRUB_LAN_IPS", "scrub_lan_ips", False), False)
 
     log_level = str(_pick("SC_LOG_LEVEL", "log_level", "info") or "info").strip().lower()
     if log_level not in _VALID_LOG_LEVELS:
@@ -206,6 +209,7 @@ def load_config(
         mqtt_client_id=mqtt_client_id,
         discovery_prefix=discovery_prefix,
         topic_prefix=topic_prefix,
+        scrub_lan_ips=scrub_lan_ips,
         log_level=log_level,
         app_version=app_version,
     )

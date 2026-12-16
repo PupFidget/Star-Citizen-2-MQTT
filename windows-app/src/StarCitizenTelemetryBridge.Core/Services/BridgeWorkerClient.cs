@@ -39,6 +39,9 @@ public sealed class BridgeWorkerClient : IAsyncDisposable
     private Task? _stdoutTask;
     private Task? _stderrTask;
     private string[] _activeSecrets = [];
+    private bool _scrubLanIps;
+    private readonly object _lanMapLock = new();
+    private readonly Dictionary<string, string> _lanIpMap = new(StringComparer.OrdinalIgnoreCase);
 
     public BridgeWorkerClient(string? baseDir = null)
     {
@@ -114,6 +117,7 @@ public sealed class BridgeWorkerClient : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(settings);
         _activeSecrets = [settings.WsToken, settings.MqttPassword];
+        _scrubLanIps = settings.ScrubLanIpsInLogs;
 
         if (!IsRunning)
         {
@@ -164,6 +168,7 @@ public sealed class BridgeWorkerClient : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(settings);
         _activeSecrets = [settings.WsToken, settings.MqttPassword];
+        _scrubLanIps = settings.ScrubLanIpsInLogs;
         if (!IsRunning)
         {
             return;
@@ -258,6 +263,7 @@ public sealed class BridgeWorkerClient : IAsyncDisposable
             ["redact_pii"] = s.RedactPii,
             ["disabled_sensors"] = s.DisabledSensors,
             ["disabled_controls"] = s.DisabledControls,
+            ["scrub_lan_ips"] = s.ScrubLanIpsInLogs,
             ["log_level"] = s.LogLevel,
         };
     }
@@ -313,7 +319,19 @@ public sealed class BridgeWorkerClient : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            LogReceived?.Invoke(new WorkerLogEvent("ERROR", "BridgeWorkerClient", PrivacyScrubber.Scrub(ex.Message, _activeSecrets)));
+            LogReceived?.Invoke(new WorkerLogEvent("ERROR", "BridgeWorkerClient", ScrubWorkerText(ex.Message)));
+        }
+    }
+
+    private string ScrubWorkerText(string? text)
+    {
+        lock (_lanMapLock)
+        {
+            return PrivacyScrubber.Scrub(
+                text,
+                _activeSecrets,
+                scrubLanIps: _scrubLanIps,
+                lanIpMap: _lanIpMap);
         }
     }
 
@@ -330,7 +348,7 @@ public sealed class BridgeWorkerClient : IAsyncDisposable
                 }
                 if (!string.IsNullOrWhiteSpace(line))
                 {
-                    LogReceived?.Invoke(new WorkerLogEvent("WARNING", "pc-bridge.stderr", PrivacyScrubber.Scrub(line, _activeSecrets)));
+                    LogReceived?.Invoke(new WorkerLogEvent("WARNING", "pc-bridge.stderr", ScrubWorkerText(line)));
                 }
             }
         }
@@ -366,7 +384,7 @@ public sealed class BridgeWorkerClient : IAsyncDisposable
                     FrameRateHz: root.TryGetProperty("frame_rate_hz", out var p9) ? p9.GetDouble() : 0.0,
                     WsTlsWarning: root.TryGetProperty("ws_tls_warning", out var p10) && p10.GetBoolean(),
                     Error: root.TryGetProperty("error", out var p11) && p11.ValueKind == JsonValueKind.String
-                        ? PrivacyScrubber.Scrub(p11.GetString(), _activeSecrets)
+                        ? ScrubWorkerText(p11.GetString())
                         : null);
                 StatusReceived?.Invoke(status);
             }
@@ -375,17 +393,17 @@ public sealed class BridgeWorkerClient : IAsyncDisposable
                 var level = root.TryGetProperty("level", out var l1) ? (l1.GetString() ?? "INFO") : "INFO";
                 var logger = root.TryGetProperty("logger", out var l2) ? (l2.GetString() ?? "pc-bridge") : "pc-bridge";
                 var msg = root.TryGetProperty("message", out var l3) ? (l3.GetString() ?? "") : "";
-                LogReceived?.Invoke(new WorkerLogEvent(level, logger, PrivacyScrubber.Scrub(msg, _activeSecrets)));
+                LogReceived?.Invoke(new WorkerLogEvent(level, logger, ScrubWorkerText(msg)));
             }
             else if (evType == "error")
             {
                 var msg = root.TryGetProperty("message", out var e1) ? (e1.GetString() ?? "") : "";
-                LogReceived?.Invoke(new WorkerLogEvent("ERROR", "pc-bridge.ipc", PrivacyScrubber.Scrub(msg, _activeSecrets)));
+                LogReceived?.Invoke(new WorkerLogEvent("ERROR", "pc-bridge.ipc", ScrubWorkerText(msg)));
             }
         }
         catch
         {
-            LogReceived?.Invoke(new WorkerLogEvent("INFO", "pc-bridge.raw", PrivacyScrubber.Scrub(line, _activeSecrets)));
+            LogReceived?.Invoke(new WorkerLogEvent("INFO", "pc-bridge.raw", ScrubWorkerText(line)));
         }
     }
 

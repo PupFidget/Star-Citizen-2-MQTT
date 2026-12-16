@@ -12,7 +12,7 @@ Use this guide to run `pc-bridge` from Python source on Windows 11 for developme
 
 - **OS:** Windows 11 (x64)
 - **Python:** Python 3.12+ installed with the Windows `py` launcher (`py -3.12 --version`)
-- **Star Citizen:** LIVE (`4.x`) or PTU (`5.0/5.1`) installed via the RSI Launcher
+- **Star Citizen:** LIVE (`4.x`) or PTU (`5.0`) installed via the RSI Launcher
 - **Home Assistant App:** **Star Citizen 2 MQTT** installed and running on Home Assistant OS (see [Installation Guide](INSTALL.md)) with `ws_token` configured
 
 ---
@@ -29,7 +29,7 @@ Set the `GRPC_CLIENT_SERVER_ENABLED` user environment variable, then **quit and 
 setx GRPC_CLIENT_SERVER_ENABLED true
 ```
 
-### Option B: `5.0 / 5.1` PTU (Telemetry + Safe Action Triggering)
+### Option B: `5.0` PTU (Telemetry + Safe Action Triggering)
 
 Create or edit `USER.cfg` inside your game channel folder (for example `<STAR_CITIZEN_INSTALL_DIR>\PTU\USER.cfg`):
 
@@ -88,7 +88,8 @@ Configure `pc-bridge` via environment variables or CLI flags:
 | `SC_EXPOSE_UEC` | `--expose-uec` / `--no-expose-uec` | `true` | Expose `actor.state.uec_balance` to Home Assistant |
 | `SC_STRIP_ENTITY_IDS` | `--strip-entity-ids` / `--no-strip-entity-ids` | `true` | Strip numeric entity ID suffixes from ship and weapon names |
 | `SC_DISABLED_SENSORS` | `--disabled-sensors` | `""` | Comma-separated sensor IDs to hide from HA Discovery |
-| `SC_DISABLED_CONTROLS` | `--disabled-controls` | `""` | Comma-separated 5.0/5.1 control IDs to disable |
+| `SC_DISABLED_CONTROLS` | `--disabled-controls` | `""` | Comma-separated 5.0 control IDs to disable |
+| `SC_SCRUB_LAN_IPS` | `--scrub-lan-ips` / `--no-scrub-lan-ips` | `false` | Mask private RFC 1918 and LAN IPs as `<LAN_IP_1>` in live logs |
 | — | `--ipc-stdio` | `false` | Run managed stdin/stdout JSON-lines IPC mode (used by the Windows GUI) |
 
 ---
@@ -151,4 +152,5 @@ python -m sc_bridge.cli `
 
 - **Automatic Reconnect:** If Star Citizen closes or restarts, `pc-bridge` reconnects to `127.0.0.1:2942` with exponential backoff (`1s` to `30s` plus jitter).
 - **Menu / Loading Spawn Guard:** After `15s` with zero frames on an open gRPC stream, `pc-bridge` emits `game_spawned: false` so ship and pilot entities show `unavailable`.
-- **5.0 / 5.1 Safety Allowlist:** Only the 23 allowlisted actions in [actions_allowlist.json](../shared/contract/actions_allowlist.json) are permitted. Destructive commands (`self_destruct`, `eject`, and weapon fire) are permanently blocked (`REJECTED_BLOCKED` / `REJECTED_NOT_ALLOWLISTED`).
+- **Automatic Log Sanitization:** CLI and IPC logs automatically redact **Bearer Token** values, **MQTT Broker** passwords, Windows usernames, local profile paths, and public IPs (`<PUBLIC_IP_REDACTED>`), while preserving `127.0.0.1:2942`.
+- **5.0 Safety Allowlist:** Only the 23 allowlisted actions in [actions_allowlist.json](../shared/contract/actions_allowlist.json) are permitted. Destructive commands (`self_destruct`, `eject`, and weapon fire) are permanently blocked (`REJECTED_BLOCKED` / `REJECTED_NOT_ALLOWLISTED`).

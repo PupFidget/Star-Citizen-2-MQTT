@@ -42,7 +42,7 @@ views:
             grid_options:
               columns: 6
           - type: shortcut
-            label: 5.0/5.1 Controls
+            label: 5.0 Controls
             icon: mdi:tune
             tap_action:
               action: navigate
@@ -693,7 +693,7 @@ views:
             grid_options:
               columns: 6
           - type: shortcut
-            label: 5.0/5.1 Controls
+            label: 5.0 Controls
             icon: mdi:tune
             tap_action:
               action: navigate
@@ -865,7 +865,7 @@ views:
               columns: full
               rows: 4
 
-  - title: 5.0/5.1 Controls & Diagnostics
+  - title: 5.0 Controls & Diagnostics
     path: controls-diagnostics
     icon: mdi:tune
     type: sections
@@ -890,7 +890,7 @@ views:
       - type: grid
         cards:
           - type: heading
-            heading: Ship Toggle Controls (5.0/5.1)
+            heading: Ship Toggle Controls (5.0)
             heading_style: title
             icon: mdi:toggle-switch
           - type: tile
@@ -985,7 +985,7 @@ views:
       - type: grid
         cards:
           - type: heading
-            heading: Ship & Door Actions (5.0/5.1)
+            heading: Ship & Door Actions (5.0)
             heading_style: title
             icon: mdi:gesture-tap-button
           - type: tile

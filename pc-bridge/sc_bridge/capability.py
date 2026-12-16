@@ -1,4 +1,4 @@
-"""LIVE 4.x vs 5.0/5.1 PTU capability detector."""
+"""LIVE 4.x vs 5.0 PTU capability detector."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ class CapabilityState:
 
 
 class CapabilityDetector:
-    """Detects Star Citizen 4.x read-only vs 5.0/5.1 action-capable sessions."""
+    """Detects Star Citizen 4.x read-only vs 5.0 action-capable sessions."""
 
     def __init__(
         self,

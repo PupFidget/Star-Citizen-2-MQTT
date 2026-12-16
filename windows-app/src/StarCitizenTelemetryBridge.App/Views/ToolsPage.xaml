@@ -31,7 +31,7 @@
             </ui:CardControl>
 
             <ui:CardControl
-                Margin="0,0,0,16"
+                Margin="0,0,0,8"
                 Icon="{ui:SymbolIcon Tag24}"
                 ToolTip="Removes long numeric server IDs from ship and weapon names (e.g. ANVL_Arrow_123456789 -> ANVL_Arrow).">
                 <ui:CardControl.Header>
@@ -44,6 +44,22 @@
                     </StackPanel>
                 </ui:CardControl.Header>
                 <ui:ToggleSwitch IsChecked="{Binding StripEntityIds, Mode=TwoWay}" />
+            </ui:CardControl>
+
+            <ui:CardControl
+                Margin="0,0,0,16"
+                Icon="{ui:SymbolIcon Shield24}"
+                ToolTip="Loopback (127.0.0.1:2942) stays visible and public IPs are always redacted. Enable this to mask private RFC 1918 LAN IPs in the live log viewer. Copy Diagnostics always masks LAN IPs as &lt;LAN_IP_1&gt;.">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Scrub LAN IPs in Live Logs" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="Hide private LAN IPs as &lt;LAN_IP_1&gt; in the live viewer. Public IPs are always redacted, and Copy Diagnostics always masks LAN IPs." />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch IsChecked="{Binding ScrubLanIpsInLogs, Mode=TwoWay}" />
             </ui:CardControl>
 
             <!-- Mock & Record/Replay -->

@@ -15,7 +15,7 @@ It runs as two decoupled components: **Windows Telemetry Bridge** and **Home Ass
 
 - Collects live flight, ship, shield, power, and pilot telemetry from local gRPC port `127.0.0.1:2942`.
 - Publishes 125 entities (`102` sensors and `23` safe controls) under two devices: **Star Citizen Active Ship** and **Star Citizen Pilot**.
-- Supports read-only **LIVE 4.x** telemetry and bidirectional **5.0 / 5.1 PTU** ship controls.
+- Supports read-only **LIVE 4.x** telemetry and bidirectional **5.0 PTU** ship controls.
 - Ships a native Windows 11 GUI, system tray icon, and per-user `.msi` installer (`Star Citizen 2 MQTT`).
 - Provides an offline Mock Simulator and JSONL record/replay mode for testing without the game.
 - Serves an Ingress status page (**SC2M**) inside Home Assistant.
@@ -26,17 +26,17 @@ It runs as two decoupled components: **Windows Telemetry Bridge** and **Home Ass
 
 The system runs across two devices on your local network: your Windows PC and your Home Assistant (HAOS) host.
 
-1. **Windows PC (Game to Bridge):** The Star Citizen game client (LIVE 4.x or 5.0-5.1 PTU) streams local telemetry over gRPC (`127.0.0.1:2942`) to **Windows Telemetry Bridge** (GUI, System Tray, and bundled worker).
+1. **Windows PC (Game to Bridge):** The Star Citizen game client (LIVE 4.x or 5.0 PTU) streams local telemetry over gRPC (`127.0.0.1:2942`) to **Windows Telemetry Bridge** (GUI, System Tray, and bundled worker).
 2. **LAN Link (Bridge to Home Assistant):** **Windows Telemetry Bridge** sends normalized telemetry to **Home Assistant App** (**SC2M**) over WebSocket (`ws://` or `wss://`) on port `8765`, authenticated with a **Bearer Token**.
 3. **Home Assistant (App to Dashboards):** **Home Assistant App** (**SC2M**) publishes MQTT Discovery entities and Last Will and Testament (LWT) availability through the **Mosquitto MQTT Broker** to Home Assistant dashboards and entities, and serves an Ingress status UI on port `8099`.
-4. **Return Path (5.0 / 5.1 Controls):** Switch and button commands from Home Assistant dashboards travel back through **Home Assistant App** and **Windows Telemetry Bridge**, which forwards only allowlisted safe 5.0 / 5.1 actions to the Star Citizen game client.
+4. **Return Path (5.0 Controls):** Switch and button commands from Home Assistant dashboards travel back through **Home Assistant App** and **Windows Telemetry Bridge**, which forwards only allowlisted safe 5.0 actions to the Star Citizen game client.
 
 ## Compatibility Matrix
 
 | Component or Mode | Support Status | Notes |
 | --- | --- | --- |
 | Star Citizen **LIVE 4.x** | Supported (Read-Only) | Uses `GRPC_CLIENT_SERVER_ENABLED=true`. Game sends `Unimplemented` for control actions. |
-| Star Citizen **5.0 / 5.1 PTU** | Supported (Two-Way) | Uses `USER.cfg` flags. Exposes 23 allowlisted ship controls (11 switches, 12 buttons). |
+| Star Citizen **5.0 PTU** | Supported (Two-Way) | Uses `USER.cfg` flags. Exposes 23 allowlisted ship controls (11 switches, 12 buttons). |
 | CIG PTU Endpoint Toggle | Handled Safely | CIG can disable the PTU endpoint at any time. Mock Mode works offline. |
 | **Windows Telemetry Bridge** OS | Windows 11 (x64) | The `.msi` installer includes .NET 9 and Python. Install zero runtimes manually. |
 | **Home Assistant App** Arch | `amd64`, `aarch64` | Tested on Home Assistant OS, including Raspberry Pi 4 and Raspberry Pi 5. |
@@ -57,7 +57,9 @@ The system runs across two devices on your local network: your Windows PC and yo
 - **Zero Forbidden Techniques:** It never reads game memory, injects DLLs, hooks graphics APIs, or simulates keyboard/mouse input.
 - **Built-In Token Generator & Encryption:** Generate 256-bit cryptographically random **Bearer Token** secrets in the GUI; stored encrypted with Windows DPAPI (`CurrentUser`) and passed over stdin IPC.
 - **Transport Hardening:** Use optional `wss://` TLS 1.2+ with custom CA verification, constant-time token checks, failed-auth rate limiting, and `64 KB` WebSocket frame limits.
-- **Privacy Controls:** Enable PII scrubbing on JSONL logs/recordings and optionally hide `aUEC` balance or numeric ship IDs.
+- **Privacy Controls:** Enable PII scrubbing on JSONL recordings and optionally hide `aUEC` balance or numeric ship IDs.
+- **Automatic Log Sanitization:** Bridge and App logs automatically redact **Bearer Token** secrets, **MQTT Broker** passwords, Windows usernames, and public IPs (`<PUBLIC_IP_REDACTED>`).
+- **Tiered LAN IP Protection:** Loopback `127.0.0.1:2942` stays visible, live logs can mask private LAN IPs, and **Copy Diagnostics** always masks them as `<LAN_IP_1>`.
 - **Least-Privilege Container:** **Home Assistant App** runs as non-root user `sc_telemetry` without `host_network` or `privileged` flags.
 - **Immutable Safety Lock:** The allowlist permanently blocks `self_destruct`, `eject`, and weapon fire actions in both the bridge and UI.
 
@@ -95,7 +97,7 @@ https://github.com/PupFidget/Star-Citizen-2-MQTT
 | [Changelog](CHANGELOG.md) | Version history and release notes in Keep a Changelog `1.1.0` format. |
 | [HAOS Raspberry Pi 5 Guide](docs/haos-pi5-deployment.md) | Local `/addons` Samba deployment, Ingress verification, and dashboard import on HAOS. |
 | [PC Bridge CLI & Developer Guide](docs/windows-pc-setup.md) | Run `pc-bridge` from source, generate protobuf stubs, and use record/replay or direct MQTT. |
-| [Shared Contract Specification](shared/contract/README.md) | WebSocket envelope schema, MQTT topic map, availability lifecycle, and 5.0/5.1 allowlist rules. |
+| [Shared Contract Specification](shared/contract/README.md) | WebSocket envelope schema, MQTT topic map, availability lifecycle, and 5.0 allowlist rules. |
 | [Material Dashboard](dashboards/sc_telemetry_dashboard.yaml) | Primary Lovelace Sections dashboard using Material cards and `m3r:` / `m3rf:` icons. |
 | [Native Dashboard](dashboards/sc_telemetry_dashboard_native.yaml) | Zero-dependency Lovelace Sections dashboard using standard Home Assistant cards and `mdi:` icons. |
 | [Installer Build Script](windows-installer/build-installer.ps1) | Developer script to compile protobuf stubs, PyInstaller worker, and the per-user `.msi`. |
@@ -105,13 +107,19 @@ https://github.com/PupFidget/Star-Citizen-2-MQTT
 - **Stuck waiting on `127.0.0.1:2942`:** Enable telemetry in **Server & gRPC** and restart both RSI Launcher and Star Citizen.
 - **`401 Unauthorized` on WebSocket:** Copy the exact **Bearer Token** from **Windows Telemetry Bridge** into `ws_token` in **Home Assistant App**.
 - **Slow Raspberry Pi or high Recorder writes:** Keep the publish rate at `5 Hz` or lower and disable unused sensors.
-- **Controls show `Unavailable`:** 5.0 / 5.1 control entities stay unavailable during **LIVE 4.x** sessions or while on foot.
+- **Controls show `Unavailable`:** 5.0 control entities stay unavailable during **LIVE 4.x** sessions or while on foot.
 
 ## Disclaimer and License
 
 This is an unofficial community project.
 It has no affiliation with Cloud Imperium Games or Home Assistant.
 
-**AI Disclosure:** This entire system (code, Home Assistant App, Windows GUI, installer, and documentation) was created using AI. Review configurations and security settings before running in production.
-
 Licensed under the MIT License. See [LICENSE](LICENSE).
+
+## AI-Assisted Development
+
+Star Citizen 2 MQTT (SC2M) was developed with the assistance of large language models (LLMs) to help write, refactor, and document the Windows Bridge, Home Assistant App, and installer.
+
+- **Human-in-the-loop:** Architecture decisions, security boundaries, and live testing against Star Citizen and Home Assistant are handled manually.
+- **No AI at runtime:** The installed software runs completely locally with zero AI services, cloud telemetry, or external API calls.
+- **Contributions welcome:** If you spot a bug, edge case, or cleaner way to implement something, feel free to open an issue or pull request.

@@ -1050,7 +1050,7 @@ def build_discovery_configs(
         )
     )
 
-    # --- 5.0/5.1 Command Entities from shared/contract/actions_allowlist.json ---
+    # --- 5.0 Command Entities from shared/contract/actions_allowlist.json ---
     allowlist_file = allowlist_path or (resolve_contract_dir() / "actions_allowlist.json")
     allowlist_data = json.loads(Path(allowlist_file).read_text(encoding="utf-8"))
     for action_name, meta in (allowlist_data.get("actions") or {}).items():

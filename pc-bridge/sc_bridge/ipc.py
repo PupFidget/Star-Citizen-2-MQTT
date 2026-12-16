@@ -7,11 +7,12 @@ import json
 import logging
 import sys
 import threading
+import traceback
 from typing import Any, TextIO
 
 from . import __version__
 from .cli import BridgeConfig, BridgeRunner
-from .privacy import RedactingLogFilter, scrub_sensitive_text
+from .privacy import RedactingLogFilter
 
 MAX_IPC_LINE_BYTES = 65536
 
@@ -27,7 +28,13 @@ class _JsonStdoutLogHandler(logging.Handler):
 
     def emit(self, record: logging.LogRecord) -> None:
         try:
-            msg = scrub_sensitive_text(record.getMessage(), secrets=self._redactor._secrets)
+            msg = record.getMessage()
+            if record.exc_info:
+                tb = "".join(traceback.format_exception(*record.exc_info)).rstrip()
+                msg = f"{msg}\n{tb}" if msg else tb
+            elif record.exc_text:
+                msg = f"{msg}\n{record.exc_text}" if msg else record.exc_text
+            msg = self._redactor.scrub(msg)
             self._emit_fn(
                 {
                     "event": "log",
@@ -71,6 +78,7 @@ def _config_from_dict(data: dict[str, Any]) -> BridgeConfig:
         disabled_sensors=list(data.get("disabled_sensors") or []),
         disabled_controls=list(data.get("disabled_controls") or []),
         command_rate_limit_per_sec=int(data.get("command_rate_limit_per_sec", 5)),
+        scrub_lan_ips=bool(data.get("scrub_lan_ips", False)),
         log_level=str(data.get("log_level", "INFO")).upper(),
     )
 
@@ -144,6 +152,7 @@ class IpcWorkerController:
         self._last_error = None
         cfg = _config_from_dict(cfg_dict)
         self._redactor.update_secrets([cfg.ws_token, cfg.mqtt_password])
+        self._redactor.update_scrub_lan_ips(cfg.scrub_lan_ips)
         logging.getLogger().setLevel(getattr(logging, cfg.log_level, logging.INFO))
         self._runner = BridgeRunner(cfg)
 
@@ -154,7 +163,7 @@ class IpcWorkerController:
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
-                self._last_error = scrub_sensitive_text(str(exc), secrets=self._redactor._secrets)
+                self._last_error = self._redactor.scrub(str(exc))
                 self.emit_event(
                     {
                         "event": "log",
@@ -209,6 +218,9 @@ class IpcWorkerController:
             if needs_restart:
                 await self._start_runner(cfg)
             else:
+                scrub_lan = bool(cfg.get("scrub_lan_ips", cur.scrub_lan_ips))
+                self._redactor.update_scrub_lan_ips(scrub_lan)
+                cur.scrub_lan_ips = scrub_lan
                 await self._runner.update_runtime_config(
                     max_hz=cfg.get("max_hz"),
                     expose_uec_balance=cfg.get("expose_uec_balance"),

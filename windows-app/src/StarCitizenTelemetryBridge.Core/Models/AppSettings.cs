@@ -34,6 +34,7 @@ public sealed class AppSettings
     public double GravityDeadband { get; set; } = 0.0005;
     public bool ExposeUecBalance { get; set; } = true;
     public bool StripEntityIds { get; set; } = true;
+    public bool ScrubLanIpsInLogs { get; set; } = false;
 
     // Entity filters
     public List<string> DisabledSensors { get; set; } = new();
@@ -102,6 +103,7 @@ public sealed class AppSettings
             GravityDeadband = GravityDeadband,
             ExposeUecBalance = ExposeUecBalance,
             StripEntityIds = StripEntityIds,
+            ScrubLanIpsInLogs = ScrubLanIpsInLogs,
             DisabledSensors = new List<string>(DisabledSensors),
             DisabledControls = new List<string>(DisabledControls),
             MockMode = MockMode,

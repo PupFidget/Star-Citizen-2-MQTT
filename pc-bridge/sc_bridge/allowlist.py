@@ -1,4 +1,4 @@
-"""Safety allowlist, hard denylist, and hold_ms validation for 5.0/5.1 actions."""
+"""Safety allowlist, hard denylist, and hold_ms validation for 5.0 actions."""
 
 from __future__ import annotations
 
@@ -125,7 +125,7 @@ class AllowlistDecision:
 
 
 class ActionAllowlist:
-    """Validates 5.0/5.1 triggerable actions against shared/contract/actions_allowlist.json."""
+    """Validates 5.0 triggerable actions against shared/contract/actions_allowlist.json."""
 
     def __init__(self, allowlist_path: Path | None = None) -> None:
         if allowlist_path is None:

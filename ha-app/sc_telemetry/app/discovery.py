@@ -854,7 +854,7 @@ def build_discovery_configs(
     )
 
     # ------------------------------------------------------------------
-    # 5.0/5.1 Command Entities (authoritatively driven by actions_allowlist.json)
+    # 5.0 Command Entities (authoritatively driven by actions_allowlist.json)
     # ------------------------------------------------------------------
     allowlist_data = allowlist if allowlist is not None else load_actions_allowlist()
     for action_name, action_spec in allowlist_data.get("actions", {}).items():

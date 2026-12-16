@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import json
+import logging
 import sys
 from pathlib import Path
 
@@ -16,10 +18,11 @@ SC_TELEMETRY_DIR = HA_APP_ROOT / "sc_telemetry"
 if str(SC_TELEMETRY_DIR) not in sys.path:
     sys.path.insert(0, str(SC_TELEMETRY_DIR))
 
-from app.config import AppConfig  # noqa: E402
+from app.config import AppConfig, load_config  # noqa: E402
 from app.discovery import build_discovery_configs, validate_mqtt_segment, validate_topic_prefix  # noqa: E402
 from app.mock_simulator import LocalMockSimulator  # noqa: E402
 from app.mqtt_publisher import MqttPublisher  # noqa: E402
+from app.privacy import RedactingLogFilter, attach_redacting_logging, scrub_sensitive_text  # noqa: E402
 from app.ws_server import TelemetryWsServer, _AuthRateLimiter  # noqa: E402
 from tests.test_mqtt_publisher import FakeMqttClient  # noqa: E402
 
@@ -207,3 +210,76 @@ def test_mqtt_publisher_filter_sync_disabled_reject_and_rate_limit() -> None:
     ack_rl = json.loads(fake.last_by_topic("starcitizen/telemetry/command/ack").payload)
     assert ack_rl["accepted"] is False
     assert ack_rl["status"] == "RATE_LIMITED"
+
+
+def test_ha_app_log_redaction_for_bearer_and_windows_usernames() -> None:
+    scrubbed = scrub_sensitive_text(
+        r"Bearer tok-xyz C:\Users\GamerName\cfg c:/users/AltName/log ws_token=tok-xyz user=GamerName",
+        secrets=("tok-xyz",),
+        usernames=("GamerName",),
+    )
+    assert "tok-xyz" not in scrubbed
+    assert "GamerName" not in scrubbed
+    assert "AltName" not in scrubbed
+    assert "[REDACTED]" in scrubbed
+    assert "<REDACTED>" in scrubbed
+
+    buf = io.StringIO()
+    handler = logging.StreamHandler(buf)
+    test_root = logging.getLogger("test_ha_redact")
+    test_root.handlers.clear()
+    test_root.propagate = False
+    test_root.setLevel(logging.INFO)
+    test_root.addHandler(handler)
+    attach_redacting_logging(test_root, RedactingLogFilter(secrets=("ha-secret-123",), usernames=("GamerName",)))
+
+    child = logging.getLogger("test_ha_redact.ws")
+    try:
+        raise ValueError(r"Auth failed Authorization: Bearer ha-secret-123 for C:\Users\GamerName\bridge")
+    except ValueError:
+        child.exception("WS error for GamerName")
+
+    out = buf.getvalue()
+    assert "ha-secret-123" not in out
+    assert "GamerName" not in out
+    assert "[REDACTED]" in out
+    assert "<REDACTED>" in out
+    test_root.handlers.clear()
+
+
+def test_ha_app_tiered_smart_ip_sanitization_and_env_toggle() -> None:
+    lan_pi = "192." + "168.1.50"
+    lan_bridge = "172." + "30.32.2"
+    sample = (
+        f"grpc=127.0.0.1:2942 v6loop=::1 bind=0.0.0.0 "
+        f"pub=8.8.8.8:8765 pub6=[2001:4860:4860::8888]:8765 "
+        f"pi={lan_pi}:8765 bridge={lan_bridge} repeat={lan_pi} "
+        f"ver=v1.0.6 ts=12:34:56 mac=aa:bb:cc:dd:ee:ff"
+    )
+
+    default_out = scrub_sensitive_text(sample, scrub_lan_ips=False)
+    assert "127.0.0.1:2942" in default_out
+    assert "::1" in default_out
+    assert f"{lan_pi}:8765" in default_out
+    assert lan_bridge in default_out
+    assert "8.8.8.8" not in default_out
+    assert "2001:4860:4860::8888" not in default_out
+    assert "<PUBLIC_IP_REDACTED>:8765" in default_out
+    assert "[<PUBLIC_IP_REDACTED>]:8765" in default_out
+    assert "v1.0.6" in default_out
+    assert "12:34:56" in default_out
+    assert "aa:bb:cc:dd:ee:ff" in default_out
+
+    redactor = RedactingLogFilter(scrub_lan_ips=True)
+    masked = redactor.scrub(sample)
+    assert "127.0.0.1:2942" in masked
+    assert lan_pi not in masked
+    assert lan_bridge not in masked
+    assert "<LAN_IP_1>:8765" in masked
+    assert "<LAN_IP_2>" in masked
+
+    cfg_default = load_config(environ={}, options_path=None)
+    assert cfg_default.scrub_lan_ips is False
+    cfg_enabled = load_config(environ={"SC_SCRUB_LAN_IPS": "true"}, options_path=None)
+    assert cfg_enabled.scrub_lan_ips is True
+    assert cfg_enabled.redacted_dict()["scrub_lan_ips"] is True

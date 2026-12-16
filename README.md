@@ -31,6 +31,16 @@ The system runs across two devices on your local network: your Windows PC and yo
 3. **Home Assistant (App to Dashboards):** **Home Assistant App** (**SC2M**) publishes MQTT Discovery entities and Last Will and Testament (LWT) availability through the **Mosquitto MQTT Broker** to Home Assistant dashboards and entities, and serves an Ingress status UI on port `8099`.
 4. **Return Path (5.0 Controls):** Switch and button commands from Home Assistant dashboards travel back through **Home Assistant App** and **Windows Telemetry Bridge**, which forwards only allowlisted safe 5.0 actions to the Star Citizen game client.
 
+## Notable Supported Sensors and Controls
+
+- **Flight & Ship State:** Ship model/manufacturer, speed, altitude, heading, G-force, Master Mode, landing gear, VTOL, and exterior doors/locks.
+- **Fuel, Shields & Power:** Hydrogen and quantum fuel, boost output/reserves, hull health, shield faces, subsystem power status, and cockpit annunciator warnings.
+- **IFCS, Weapons & Countermeasures:** Coupled mode, cruise, speed limiter, weapon preset/ready status, decoy/noise countermeasures, and optional force-feedback sensors.
+- **Pilot Vitals & Environment:** Health, oxygen, hunger, thirst, heart rate, body/external temperature, local gravity, ambient radiation, locomotion state, and optional aUEC balance.
+- **5.0 PTU Safe Controls:** 23 allowlisted ship and pilot controls (lights, landing gear, VTOL, doors, locks, shields, engines, weapons, power toggle, radar ping, landing request, and exit seat).
+
+[View all 125 supported sensors and controls](docs/SUPPORTED_FEATURES.md)
+
 ## Compatibility Matrix
 
 | Component or Mode | Support Status | Notes |
@@ -93,6 +103,7 @@ https://github.com/PupFidget/Star-Citizen-2-MQTT
 | --- | --- |
 | [Installation Guide](docs/INSTALL.md) | Install and cleanly remove **Home Assistant App** and **Windows Telemetry Bridge**. |
 | [Configuration and Setup Guide](docs/SETUP.md) | Enable game telemetry, connect WebSocket, tune rates, test Mock Mode, and import dashboards. |
+| [Supported Features](docs/SUPPORTED_FEATURES.md) | Complete table of all `125` Home Assistant sensors, diagnostic entities, and safe `5.0` controls. |
 | [HA App Documentation](ha-app/sc_telemetry/DOCS.md) | App options, YAML configuration examples, external prerequisites, limitations, and bug reporting. |
 | [Changelog](CHANGELOG.md) | Version history and release notes in Keep a Changelog `1.1.0` format. |
 | [HAOS Raspberry Pi 5 Guide](docs/haos-pi5-deployment.md) | Local `/addons` Samba deployment, Ingress verification, and dashboard import on HAOS. |

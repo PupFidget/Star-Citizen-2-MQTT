@@ -3,17 +3,32 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="Server &amp; gRPC">
-    <ScrollViewer Padding="24,16">
-        <StackPanel MaxWidth="900">
-            <ui:TextBlock Margin="0,0,0,4" FontTypography="Title" Text="Server &amp; Star Citizen gRPC Setup" />
+    Title="Server &amp; gRPC"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+    <ScrollViewer
+        Padding="24,16"
+        Focusable="False"
+        HorizontalScrollBarVisibility="Disabled"
+        PanningMode="VerticalOnly"
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="900" HorizontalAlignment="Stretch">
+            <ui:TextBlock
+                Margin="0,0,0,4"
+                FontTypography="Title"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                Text="Server &amp; Star Citizen gRPC Setup" />
             <ui:TextBlock
                 Margin="0,0,0,16"
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                Text="Configure Star Citizen's local gRPC telemetry server and your Raspberry Pi 5 Home Assistant App connection." />
+                Text="Configure Star Citizen's local gRPC telemetry server and your Raspberry Pi 5 Home Assistant App connection."
+                TextWrapping="Wrap" />
 
             <!-- Section 1: Star Citizen gRPC Client Server -->
-            <ui:TextBlock Margin="0,0,0,8" FontTypography="Subtitle" Text="Star Citizen Local gRPC Server (127.0.0.1:2942)" />
+            <ui:TextBlock
+                Margin="0,0,0,8"
+                FontTypography="Subtitle"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                Text="Star Citizen Local gRPC Server (127.0.0.1:2942)" />
 
             <ui:CardControl
                 Margin="0,0,0,6"
@@ -53,7 +68,7 @@
                         Text="{Binding GrpcConfigStatusLine}" />
                     <ui:Button
                         Grid.Column="1"
-                        Appearance="Subtle"
+                        Appearance="Secondary"
                         Command="{Binding RefreshStarCitizenStatusCommand}"
                         Content="Refresh"
                         Icon="{ui:SymbolIcon ArrowClockwise24}"
@@ -124,7 +139,11 @@
             </ui:CardExpander>
 
             <!-- Section 2: Home Assistant Connection -->
-            <ui:TextBlock Margin="0,0,0,8" FontTypography="Subtitle" Text="Home Assistant App Connection" />
+            <ui:TextBlock
+                Margin="0,0,0,8"
+                FontTypography="Subtitle"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                Text="Home Assistant App Connection" />
 
             <ui:InfoBar
                 Title="Unencrypted LAN WebSocket (ws://)"
@@ -158,7 +177,8 @@
                         Text="{Binding HaHost, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                         ToolTip="Hostname or LAN IP of your Raspberry Pi 5 running Home Assistant OS." />
                     <ui:NumberBox
-                        Width="115"
+                        Width="125"
+                        ClearButtonEnabled="False"
                         Maximum="65535"
                         Minimum="1"
                         SpinButtonPlacementMode="Inline"
@@ -289,8 +309,9 @@
                                 PlaceholderText="MQTT Host"
                                 Text="{Binding MqttHost, Mode=TwoWay}" />
                             <ui:NumberBox
-                                Width="110"
+                                Width="120"
                                 Margin="0,0,8,0"
+                                ClearButtonEnabled="False"
                                 Maximum="65535"
                                 Minimum="1"
                                 Value="{Binding MqttPort, Mode=TwoWay}" />
@@ -326,7 +347,8 @@
                                 Text="{Binding GrpcTarget, Mode=TwoWay}"
                                 ToolTip="Default Star Citizen gRPC endpoint: 127.0.0.1:2942" />
                             <ui:NumberBox
-                                Width="120"
+                                Width="125"
+                                ClearButtonEnabled="False"
                                 Maximum="120"
                                 Minimum="3"
                                 ToolTip="Seconds without frames before marking pilot/ship unavailable (menu guard)."

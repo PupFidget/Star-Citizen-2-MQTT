@@ -4,14 +4,25 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:sys="clr-namespace:System;assembly=System.Runtime"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="5.0 Controls">
-    <ScrollViewer Padding="24,16">
-        <StackPanel MaxWidth="920">
-            <ui:TextBlock Margin="0,0,0,4" FontTypography="Title" Text="5.0 Ship &amp; Pilot Controls" />
+    Title="5.0 Controls"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+    <ScrollViewer
+        Padding="24,16"
+        Focusable="False"
+        HorizontalScrollBarVisibility="Disabled"
+        PanningMode="VerticalOnly"
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="920" HorizontalAlignment="Stretch">
+            <ui:TextBlock
+                Margin="0,0,0,4"
+                FontTypography="Title"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                Text="5.0 Ship &amp; Pilot Controls" />
             <ui:TextBlock
                 Margin="0,0,0,14"
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                Text="Enable or disable individual Home Assistant switches and buttons. Disabled controls are removed from Home Assistant Discovery and blocked on both the HA App and PC Bridge." />
+                Text="Enable or disable individual Home Assistant switches and buttons. Disabled controls are removed from Home Assistant Discovery and blocked on both the HA App and PC Bridge."
+                TextWrapping="Wrap" />
 
             <ui:InfoBar
                 Title="5.0 PTU Only"
@@ -44,6 +55,7 @@
                     Grid.Column="1"
                     VerticalAlignment="Center"
                     FontTypography="BodyStrong"
+                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                     Text="{Binding ControlCountSummary}" />
             </Grid>
 

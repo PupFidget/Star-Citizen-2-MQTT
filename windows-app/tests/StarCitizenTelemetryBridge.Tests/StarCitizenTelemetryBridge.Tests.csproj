@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
@@ -9,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\StarCitizenTelemetryBridge.Core\StarCitizenTelemetryBridge.Core.csproj" />
+    <ProjectReference Include="..\..\src\StarCitizenTelemetryBridge.App\StarCitizenTelemetryBridge.App.csproj" />
   </ItemGroup>
 
   <ItemGroup>

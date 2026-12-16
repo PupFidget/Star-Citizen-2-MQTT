@@ -3,14 +3,25 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="Performance &amp; Rate">
-    <ScrollViewer Padding="24,16">
-        <StackPanel MaxWidth="900">
-            <ui:TextBlock Margin="0,0,0,4" FontTypography="Title" Text="Polling &amp; Refresh Rate" />
+    Title="Performance &amp; Rate"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+    <ScrollViewer
+        Padding="24,16"
+        Focusable="False"
+        HorizontalScrollBarVisibility="Disabled"
+        PanningMode="VerticalOnly"
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="900" HorizontalAlignment="Stretch">
+            <ui:TextBlock
+                Margin="0,0,0,4"
+                FontTypography="Title"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                Text="Polling &amp; Refresh Rate" />
             <ui:TextBlock
                 Margin="0,0,0,16"
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                Text="Control how frequently high-frequency numeric telemetry (speed, altitude, boost, temperatures, vitals) is sent to Home Assistant." />
+                Text="Control how frequently high-frequency numeric telemetry (speed, altitude, boost, temperatures, vitals) is sent to Home Assistant."
+                TextWrapping="Wrap" />
 
             <ui:CardControl
                 Margin="0,0,0,12"
@@ -22,12 +33,13 @@
                         <ui:TextBlock
                             FontTypography="Caption"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Recommended: 5.0 Hz (200 ms minimum interval per numeric group)." />
+                            Text="Recommended: 5.0 Hz (200 ms minimum interval per numeric group)."
+                            TextWrapping="Wrap" />
                     </StackPanel>
                 </ui:CardControl.Header>
                 <StackPanel Orientation="Horizontal">
                     <Slider
-                        Width="240"
+                        Width="190"
                         Margin="0,0,12,0"
                         VerticalAlignment="Center"
                         IsSnapToTickEnabled="True"
@@ -36,7 +48,9 @@
                         TickFrequency="0.5"
                         Value="{Binding MaxHz, Mode=TwoWay}" />
                     <ui:NumberBox
-                        Width="115"
+                        Width="125"
+                        ClearButtonEnabled="False"
+                        MaxDecimalPlaces="1"
                         Maximum="20"
                         Minimum="0.5"
                         SmallChange="0.5"
@@ -106,7 +120,9 @@
                             </StackPanel>
                         </ui:CardControl.Header>
                         <ui:NumberBox
-                            Width="130"
+                            Width="185"
+                            ClearButtonEnabled="False"
+                            MaxDecimalPlaces="4"
                             Maximum="0.1"
                             Minimum="0"
                             SmallChange="0.0001"

@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.1.1] - 2026-12-16
+
+### Fixed
+
+- Fixed instant crashes when opening **Server & gRPC**, **Sensors** (replaced invalid `ControlAppearance="Subtle"` with `Secondary`), and **App Settings** (replaced invalid `SymbolRegular` icon `ArrowUpCircle24` with `ArrowCircleUp24`).
+- Fixed page headers, section titles, and sensor/control summary counts ignoring Windows 11 Dark/Light theme (`TextFillColorPrimaryBrush` in `App.xaml`, `MainWindow.xaml`, and all 7 pages) and added text wrapping on page descriptions.
+- Fixed temperamental scrollbars and non-working mouse-wheel scrolling across **5.0 Controls**, **Tools & Logs**, and all other pages by disabling `NavigationView`'s nested outer `DynamicScrollViewer` and forwarding `ListBox` wheel events at scroll boundaries.
+- Fixed **Gravity Jitter Deadband (G)** `NumberBox` truncating `0.0005` (`Width="185"`, `ClearButtonEnabled="False"`, `MaxDecimalPlaces="4"`) and normalized `NumberBox` sizing across pages.
+
+### Added
+
+- Privacy-scrubbed crash logging to `%APPDATA%\StarCitizenTelemetryBridge\crash.log` with an error dialog on unhandled UI exceptions.
+- Automated WPF XAML and STA-thread page layout smoke tests (`UiXamlSmokeTests.cs`) verifying every `SymbolRegular`, `ControlAppearance`, theme foreground, and all 7 navigation pages.
+- Table of Contents in `README.md` and `ha-app/sc_telemetry/README.md`, notable supported sensors/controls summary, and complete 125-entity reference in `docs/SUPPORTED_FEATURES.md`.
+
+### Changed
+
+- Reduced installed Windows 11 app footprint from `274 MB` to `~100 MB` via compressed single-file `.NET 9` publishing (`65.9 MB`), English-only satellite resources, stripped `.pdb` symbols, and trimmed PyInstaller excludes (`34.09 MB`, `upx=False` preserved).
+
 ## [1.1.0] - 2026-12-16
 
 ### Added
@@ -85,6 +104,7 @@
 - **Windows 11 Desktop App & Per-User Installer (`windows-app/`, `windows-installer/`):** `.NET 9` Fluent UI + System Tray configuration app, 256-bit CSPRNG Bearer Token generator with DPAPI encryption, atomic `USER.cfg` editor, PyInstaller `--onedir` (`upx=False`) bundled worker, and WiX per-user `.msi` installer.
 - **Dashboards, Tests & CI (`dashboards/`, `tests/`, `.github/workflows/release.yml`):** Material Symbols and pure-native Lovelace Sections dashboards, Dockerized end-to-end integration tests, `pip-audit` and NuGet vulnerability audits, `.gitignore` hardening, and automated GitHub Releases.
 
+[1.1.1]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.6...v1.1.0
 [1.0.6]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.4...v1.0.5

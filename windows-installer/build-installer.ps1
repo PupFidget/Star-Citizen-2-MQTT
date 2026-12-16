@@ -59,13 +59,13 @@ if (-not (Test-Path (Join-Path $WorkerDist "sc-bridge-worker.exe"))) {
     throw "Expected PyInstaller worker executable not found under '$WorkerDist'."
 }
 
-Write-Host "[3/5] Publishing Windows 11 GUI (.NET 9 win-x64 self-contained)..." -ForegroundColor Cyan
+Write-Host "[3/5] Publishing Windows 11 GUI (.NET 9 win-x64 self-contained single-file)..." -ForegroundColor Cyan
 if (Test-Path $StagingDir) {
     Remove-Item -Recurse -Force $StagingDir
 }
 New-Item -ItemType Directory -Path $StagingDir -Force | Out-Null
 
-& dotnet publish $AppCsproj -c Release -r win-x64 --self-contained true "-p:Version=$Version" "-p:PublishSingleFile=false" -m:1 -o $StagingDir
+& dotnet publish $AppCsproj -c Release -r win-x64 --self-contained true "-p:Version=$Version" "-p:PublishSingleFile=true" "-p:IncludeNativeLibrariesForSelfExtract=true" "-p:EnableCompressionInSingleFile=true" "-p:DebugType=none" "-p:DebugSymbols=false" -m:1 -o $StagingDir
 if ($LASTEXITCODE -ne 0) {
     throw "dotnet publish failed with exit code $LASTEXITCODE"
 }

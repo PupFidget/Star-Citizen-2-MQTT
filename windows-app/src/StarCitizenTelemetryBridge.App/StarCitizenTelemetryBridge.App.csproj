@@ -8,6 +8,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <Version>1.0.0</Version>
     <Product>Star Citizen 2 MQTT (SC2M)</Product>
     <Company>PupFidget</Company>
@@ -29,7 +30,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\..\shared\contract\entity_catalog.json" Link="contract\entity_catalog.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\..\shared\contract\actions_allowlist.json" Link="contract\actions_allowlist.json" CopyToOutputDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="StarCitizenTelemetryBridge.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\..\shared\contract\entity_catalog.json" Link="contract\entity_catalog.json" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="..\..\..\shared\contract\actions_allowlist.json" Link="contract\actions_allowlist.json" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 </Project>

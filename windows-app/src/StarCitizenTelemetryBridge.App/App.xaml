@@ -13,6 +13,9 @@
             <conv:BoolToVisibilityConverter x:Key="BoolToVis" />
             <conv:InvertBoolConverter x:Key="InvertBool" />
             <conv:RateSeverityToInfoBarSeverityConverter x:Key="RateSeverityConverter" />
+            <Style TargetType="{x:Type Page}">
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

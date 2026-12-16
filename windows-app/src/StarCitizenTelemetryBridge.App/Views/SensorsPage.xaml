@@ -3,14 +3,25 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="Sensors">
-    <ScrollViewer Padding="24,16">
-        <StackPanel MaxWidth="920">
-            <ui:TextBlock Margin="0,0,0,4" FontTypography="Title" Text="Telemetry Sensors" />
+    Title="Sensors"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+    <ScrollViewer
+        Padding="24,16"
+        Focusable="False"
+        HorizontalScrollBarVisibility="Disabled"
+        PanningMode="VerticalOnly"
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="920" HorizontalAlignment="Stretch">
+            <ui:TextBlock
+                Margin="0,0,0,4"
+                FontTypography="Title"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                Text="Telemetry Sensors" />
             <ui:TextBlock
                 Margin="0,0,0,14"
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                Text="Choose which Star Citizen sensors appear in Home Assistant. Disabled sensors are cleanly removed from Home Assistant MQTT Discovery when you Save &amp; Apply." />
+                Text="Choose which Star Citizen sensors appear in Home Assistant. Disabled sensors are cleanly removed from Home Assistant MQTT Discovery when you Save &amp; Apply."
+                TextWrapping="Wrap" />
 
             <Grid Margin="0,0,0,12">
                 <Grid.ColumnDefinitions>
@@ -28,6 +39,7 @@
                     Grid.Column="1"
                     VerticalAlignment="Center"
                     FontTypography="BodyStrong"
+                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                     Text="{Binding SensorCountSummary}" />
             </Grid>
 
@@ -87,11 +99,11 @@
                                             Text="{Binding SummaryBadge}" />
                                         <ui:Button
                                             Margin="0,0,6,0"
-                                            Appearance="Subtle"
+                                            Appearance="Secondary"
                                             Command="{Binding EnableAllCommand}"
                                             Content="All On" />
                                         <ui:Button
-                                            Appearance="Subtle"
+                                            Appearance="Secondary"
                                             Command="{Binding DisableAllCommand}"
                                             Content="All Off" />
                                     </StackPanel>

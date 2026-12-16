@@ -11,7 +11,6 @@ repo_root = spec_dir.parent
 datas = [
     (str(repo_root / "shared" / "contract" / "*.json"), "shared/contract"),
 ]
-datas += collect_data_files("jsonschema")
 datas += collect_data_files("grpc")
 
 hiddenimports = [
@@ -50,7 +49,37 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=["tkinter", "unittest", "test", "pytest"],
+    excludes=[
+        "jsonschema",
+        "jsonschema_specifications",
+        "referencing",
+        "rpds",
+        "attrs",
+        "pip",
+        "setuptools",
+        "pkg_resources",
+        "pygments",
+        "rich",
+        "grpc_tools",
+        "tkinter",
+        "unittest",
+        "test",
+        "pytest",
+        "sqlite3",
+        "pydoc",
+        "doctest",
+        "lib2to3",
+        "ensurepip",
+        "venv",
+        "xmlrpc",
+        "pdb",
+        "bdb",
+        "difflib",
+        "turtle",
+        "turtledemo",
+        "idlelib",
+        "curses",
+    ],
     noarchive=False,
     optimize=0,
 )

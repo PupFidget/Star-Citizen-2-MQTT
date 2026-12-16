@@ -3,14 +3,25 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="Home">
-    <ScrollViewer Padding="24,16">
-        <StackPanel MaxWidth="900">
-            <ui:TextBlock Margin="0,0,0,4" FontTypography="Title" Text="Overview" />
+    Title="Home"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+    <ScrollViewer
+        Padding="24,16"
+        Focusable="False"
+        HorizontalScrollBarVisibility="Disabled"
+        PanningMode="VerticalOnly"
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="900" HorizontalAlignment="Stretch">
+            <ui:TextBlock
+                Margin="0,0,0,4"
+                FontTypography="Title"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                Text="Overview" />
             <ui:TextBlock
                 Margin="0,0,0,16"
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                Text="Monitor your Star Citizen gRPC telemetry stream, Home Assistant connection, and setup progress." />
+                Text="Monitor your Star Citizen gRPC telemetry stream, Home Assistant connection, and setup progress."
+                TextWrapping="Wrap" />
 
             <ui:InfoBar
                 Title="First-Run Setup Checklist"
@@ -89,7 +100,11 @@
                 </ui:TextBlock>
             </ui:CardControl>
 
-            <ui:TextBlock Margin="0,8,0,10" FontTypography="Subtitle" Text="Quick Actions" />
+            <ui:TextBlock
+                Margin="0,8,0,10"
+                FontTypography="Subtitle"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                Text="Quick Actions" />
             <WrapPanel>
                 <ui:Button
                     Margin="0,0,10,10"

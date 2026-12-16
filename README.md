@@ -145,7 +145,7 @@ https://github.com/PupFidget/Star-Citizen-2-MQTT
 Thank you to the community contributors whose open documentation and reference projects helped make **Star Citizen 2 MQTT (SC2M)** possible:
 
 - **[SpartanWolf723/sc-telemetry-api](https://github.com/SpartanWolf723/sc-telemetry-api)** — Star Citizen Local Telemetry API protocol documentation and schema reference.
-- **[citizenspooner/SpoonerSystems-Beta](https://github.com/citizenspooner/SpoonerSystems-Beta/)** — Community Star Citizen telemetry consumer reference and inspiration.
+- **[citizenspooner/SpoonerSystems-Beta](https://github.com/citizenspooner/SpoonerSystems-Beta/)** — Star Citizen telemetry reference and inspiration.
 
 ## Disclaimer and License
 

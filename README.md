@@ -91,6 +91,8 @@ https://github.com/PupFidget/Star-Citizen-2-MQTT
 | --- | --- |
 | [Installation Guide](docs/INSTALL.md) | Install and cleanly remove **Home Assistant App** and **Windows Telemetry Bridge**. |
 | [Configuration and Setup Guide](docs/SETUP.md) | Enable game telemetry, connect WebSocket, tune rates, test Mock Mode, and import dashboards. |
+| [HA App Documentation](ha-app/sc_telemetry/DOCS.md) | App options, YAML configuration examples, external prerequisites, limitations, and bug reporting. |
+| [Changelog](CHANGELOG.md) | Version history and release notes in Keep a Changelog `1.1.0` format. |
 | [HAOS Raspberry Pi 5 Guide](docs/haos-pi5-deployment.md) | Local `/addons` Samba deployment, Ingress verification, and dashboard import on HAOS. |
 | [PC Bridge CLI & Developer Guide](docs/windows-pc-setup.md) | Run `pc-bridge` from source, generate protobuf stubs, and use record/replay or direct MQTT. |
 | [Shared Contract Specification](shared/contract/README.md) | WebSocket envelope schema, MQTT topic map, availability lifecycle, and 5.0/5.1 allowlist rules. |
@@ -109,5 +111,7 @@ https://github.com/PupFidget/Star-Citizen-2-MQTT
 
 This is an unofficial community project.
 It has no affiliation with Cloud Imperium Games or Home Assistant.
+
+**AI Disclosure:** This entire system (code, Home Assistant App, Windows GUI, installer, and documentation) was created using AI. Review configurations and security settings before running in production.
 
 Licensed under the MIT License. See [LICENSE](LICENSE).

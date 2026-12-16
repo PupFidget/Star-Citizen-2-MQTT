@@ -1,0 +1,88 @@
+# Changelog
+
+All notable changes to **Star Citizen 2 MQTT (SC2M)** are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.6] - 2026-12-16
+
+### Added
+
+- Keep a Changelog `1.1.0` history in `CHANGELOG.md` and `ha-app/sc_telemetry/CHANGELOG.md`.
+- Expanded Home Assistant Documentation tab guide (`ha-app/sc_telemetry/DOCS.md`) with install/setup steps, every option and YAML configuration examples, external MQTT integration prerequisites, troubleshooting checks, known limitations, bug-reporting guidance, and MIT License.
+- Documentation Index entries for `CHANGELOG.md` and `ha-app/sc_telemetry/DOCS.md` in `README.md`.
+- AI-creation disclaimer at the bottom of `README.md` and `ha-app/sc_telemetry/DOCS.md`.
+
+## [1.0.5] - 2026-12-16
+
+### Fixed
+
+- Updated `ha-app/tests/test_config.py` (`test_supervisor_manifests_valid`) to read `repository.yaml` from the repository root instead of the removed `ha-app/repository.yaml`.
+
+## [1.0.4] - 2026-12-16
+
+### Added
+
+- Accessible step-by-step text description of the architecture diagram in `README.md` for screen-reader users.
+
+### Changed
+
+- Synchronized `docs/INSTALL.md`, `docs/SETUP.md`, `docs/haos-pi5-deployment.md`, `docs/windows-pc-setup.md`, `ha-app/sc_telemetry/DOCS.md`, `ha-app/sc_telemetry/README.md`, and `shared/contract/README.md` with the **Star Citizen 2 MQTT (SC2M)** name, TLS `wss://` setup, and built-in 256-bit Bearer Token workflow.
+- Replaced the Mermaid architecture block in `README.md` with `assets/architecture-flowchart.png`.
+
+### Removed
+
+- Removed the My Link creator section from `docs/INSTALL.md`.
+- Removed duplicate `ha-app/repository.yaml` in favor of root `repository.yaml`.
+
+## [1.0.3] - 2026-12-16
+
+### Added
+
+- Root `repository.yaml` so Home Assistant Supervisor can add `https://github.com/PupFidget/Star-Citizen-2-MQTT` directly in the App Store.
+- Hand-crafted `64x64` geometric vector icon suite (`assets/sc2m-icon.svg`, `assets/sc2m-tray.svg`, `assets/sc2m-logo.svg`), reproducible raster builder (`scripts/build_icons.py`), 7-frame Windows `app.ico` (`16`–`256` px), and Home Assistant App Store `icon.png` / `logo.png`.
+- Home Assistant `DOCS.md` and one-click My Home Assistant `Add Repository` badge in `README.md` and `docs/INSTALL.md`.
+
+### Changed
+
+- Renamed project display titles across Home Assistant manifests, Ingress Web UI (`SC2M`), Windows 11 GUI/Tray, WiX `.msi` installer, and documentation to **Star Citizen 2 MQTT (SC2M)**.
+- Updated all repository URLs and My Home Assistant redirect links to `https://github.com/PupFidget/Star-Citizen-2-MQTT`.
+
+### Security
+
+- Replaced private RFC 1918 IP fixture (`10.0.0.5`) in `ha-app/tests/test_m3a_hardening.py` with RFC 5737 documentation IP `192.0.2.5`.
+
+## [1.0.2] - 2026-12-15
+
+### Fixed
+
+- Hardened `BridgeWorkerClient` (`PYTHONUNBUFFERED=1`, `PYTHONUTF8=1`) and increased cold-start worker timeout in `BridgeWorkerClientTests` from `10 s` to `30 s` with exit-code and log diagnostics.
+- Pre-verified `pc-bridge` imports during virtualenv setup in `.github/workflows/release.yml` before running `.NET` tests.
+
+## [1.0.1] - 2026-12-15
+
+### Fixed
+
+- Eliminated partial-TCP-read and fixed-delay handshake race conditions in `CatalogAndRateTests.TestHomeAssistantWsAsync_VerifiesAuthSuccessAndRejection`.
+- Added configurable handshake timeout (default `10 s`), loopback proxy bypass, and bounded `CloseOutputAsync` in `NetworkDiagnosticsService`.
+
+## [1.0.0] - 2026-12-15
+
+### Added
+
+- **PC Telemetry Bridge (`pc-bridge/`):** Python 3.12 gRPC client for Star Citizen (`127.0.0.1:2942`) with exponential-backoff reconnect, LIVE `4.x` vs. `5.0`/`5.1` PTU capability detection, rate/delta throttling, `--mock`, `--record`/`--replay`, direct-to-MQTT mode, stdin/stdout IPC controller, and safe action allowlist (`self_destruct` and `eject` permanently blocked).
+- **Home Assistant App (`ha-app/sc_telemetry/`):** Multi-arch (`amd64`/`aarch64`) Supervisor App with `mqtt:need` auto-discovery, MQTT Discovery across `125` entities (`102` sensors + `23` safe `5.0`/`5.1` controls) grouped under **Star Citizen Active Ship** and **Star Citizen Pilot**, dynamic availability and LWT status, non-root `sc_telemetry` execution, and **Ingress** status UI with built-in Mock Simulator.
+- **Windows 11 Desktop App & Per-User Installer (`windows-app/`, `windows-installer/`):** `.NET 9` Fluent UI + System Tray configuration app, 256-bit CSPRNG Bearer Token generator with DPAPI encryption, atomic `USER.cfg` editor, PyInstaller `--onedir` (`upx=False`) bundled worker, and WiX per-user `.msi` installer.
+- **Dashboards, Tests & CI (`dashboards/`, `tests/`, `.github/workflows/release.yml`):** Material Symbols and pure-native Lovelace Sections dashboards, Dockerized end-to-end integration tests, `pip-audit` and NuGet vulnerability audits, `.gitignore` hardening, and automated GitHub Releases.
+
+[Unreleased]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.6...HEAD
+[1.0.6]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.5...v1.0.6
+[1.0.5]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.4...v1.0.5
+[1.0.4]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.3...v1.0.4
+[1.0.3]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.2...v1.0.3
+[1.0.2]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.1...v1.0.2
+[1.0.1]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/PupFidget/Star-Citizen-2-MQTT/releases/tag/v1.0.0

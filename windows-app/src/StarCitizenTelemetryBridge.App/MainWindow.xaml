@@ -5,7 +5,7 @@
     xmlns:tray="http://schemas.lepo.co/wpfui/2022/xaml/tray"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:views="clr-namespace:StarCitizenTelemetryBridge.App.Views"
-    Title="Star Citizen Telemetry Bridge"
+    Title="Star Citizen 2 MQTT (SC2M)"
     Width="1060"
     Height="740"
     MinWidth="860"
@@ -24,7 +24,7 @@
 
         <ui:TitleBar
             Grid.Row="0"
-            Title="Star Citizen Telemetry Bridge"
+            Title="Star Citizen 2 MQTT (SC2M)"
             Icon="{ui:ImageIcon 'pack://application:,,,/Assets/app.ico'}" />
 
         <ui:NavigationView
@@ -113,7 +113,7 @@
             Icon="pack://application:,,,/Assets/app.ico"
             LeftClick="TrayIcon_LeftClick"
             MenuOnRightClick="True"
-            TooltipText="Star Citizen Telemetry Bridge">
+            TooltipText="Star Citizen 2 MQTT (SC2M)">
             <tray:NotifyIcon.Menu>
                 <ContextMenu>
                     <MenuItem Click="TrayOpen_Click" Header="Open Settings" />

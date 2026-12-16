@@ -2,7 +2,7 @@ build_from:
   amd64: "ghcr.io/home-assistant/amd64-base-python:3.12-alpine3.20"
   aarch64: "ghcr.io/home-assistant/aarch64-base-python:3.12-alpine3.20"
 labels:
-  org.opencontainers.image.title: "Star Citizen Telemetry"
-  org.opencontainers.image.description: "Star Citizen telemetry WebSocket-to-MQTT bridge for Home Assistant"
+  org.opencontainers.image.title: "Star Citizen 2 MQTT"
+  org.opencontainers.image.description: "Star Citizen 2 MQTT (SC2M) WebSocket-to-MQTT bridge for Home Assistant"
   org.opencontainers.image.licenses: "MIT"
 args: {}

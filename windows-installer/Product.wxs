@@ -3,21 +3,21 @@
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
      xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
 
-  <Package Name="Star Citizen Telemetry Bridge"
-           Manufacturer="Star Citizen Telemetry Contributors"
+  <Package Name="Star Citizen 2 MQTT"
+           Manufacturer="PupFidget"
            Version="$(var.ProductVersion)"
            UpgradeCode="{6B8C9F2A-3D4E-4F11-9A2B-8C7D6E5F4A3B}"
            Scope="perUser"
            Language="1033">
 
-    <SummaryInformation Description="Windows 11 GUI and local telemetry collector bridge for Star Citizen to Home Assistant MQTT." />
+    <SummaryInformation Description="Star Citizen 2 MQTT (SC2M) Windows 11 telemetry collector bridge for Home Assistant MQTT." />
 
     <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <Icon Id="AppIcon.ico" SourceFile="$(var.RepoRoot)\windows-app\src\StarCitizenTelemetryBridge.App\Assets\app.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
-    <Property Id="ARPCOMMENTS" Value="Star Citizen Local Telemetry to Home Assistant MQTT Bridge" />
+    <Property Id="ARPCOMMENTS" Value="Star Citizen 2 MQTT (SC2M) — Local Telemetry Bridge for Home Assistant" />
     <Property Id="ARPNOREPAIR" Value="1" />
 
     <!-- Close running tray app and Python worker before upgrade or uninstall -->
@@ -39,7 +39,7 @@
     </StandardDirectory>
 
     <StandardDirectory Id="ProgramMenuFolder">
-      <Directory Id="ApplicationProgramsFolder" Name="Star Citizen Telemetry Bridge" />
+      <Directory Id="ApplicationProgramsFolder" Name="Star Citizen 2 MQTT" />
     </StandardDirectory>
 
     <!-- WiX UI configuration -->
@@ -47,7 +47,7 @@
     <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
     <ui:WixUI Id="WixUI_InstallDir" />
 
-    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch Star Citizen Telemetry Bridge" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch Star Citizen 2 MQTT" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
     <SetProperty Id="WixShellExecTarget" Value="[INSTALLFOLDER]StarCitizenTelemetryBridge.exe" After="CostFinalize" />
     <CustomAction Id="LaunchApplication"
@@ -67,8 +67,8 @@
     <ComponentGroup Id="ShortcutsAndRegistry">
       <Component Id="StartMenuShortcut" Directory="ApplicationProgramsFolder" Guid="{A1B2C3D4-5E6F-4789-9ABC-112233445566}">
         <Shortcut Id="ApplicationStartMenuShortcut"
-                  Name="Star Citizen Telemetry Bridge"
-                  Description="Configure and run the Star Citizen Telemetry Bridge"
+                  Name="Star Citizen 2 MQTT"
+                  Description="Configure and run Star Citizen 2 MQTT (SC2M)"
                   Target="[INSTALLFOLDER]StarCitizenTelemetryBridge.exe"
                   WorkingDirectory="INSTALLFOLDER"
                   Icon="AppIcon.ico" />

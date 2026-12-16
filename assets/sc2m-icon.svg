@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="SC2M — Star Citizen 2 MQTT">
+  <title>SC2M — Star Citizen 2 MQTT</title>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="13.5" fill="#0F172A" stroke="#1E293B" stroke-width="1.5" />
+  <path d="M 38 26 L 11 31 L 26 38 L 33 53 Z" fill="#F8FAFC" stroke="#F8FAFC" stroke-width="2" stroke-linejoin="round" />
+  <circle cx="17" cy="47" r="4" fill="#18BCF2" />
+  <path d="M 35 17 A 11 11 0 0 1 46 28" fill="none" stroke="#18BCF2" stroke-width="4.5" stroke-linecap="round" />
+  <path d="M 35 8 A 20 20 0 0 1 55 28" fill="none" stroke="#18BCF2" stroke-width="4.5" stroke-linecap="round" />
+</svg>

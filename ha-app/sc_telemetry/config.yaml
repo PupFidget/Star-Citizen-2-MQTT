@@ -1,7 +1,8 @@
-name: "Star Citizen Telemetry"
-description: "Receives Star Citizen PC telemetry over WebSocket, publishes Home Assistant MQTT Discovery, and serves an Ingress status UI."
+name: "Star Citizen 2 MQTT"
+description: "Star Citizen 2 MQTT (SC2M): receives PC telemetry over WebSocket, publishes MQTT Discovery, and serves an Ingress UI."
 version: "0.1.0"
 slug: "sc_telemetry"
+url: "https://github.com/PupFidget/Star-Citizen-Telemetry-MQTT"
 init: false
 arch:
   - amd64
@@ -11,7 +12,7 @@ boot: auto
 ingress: true
 ingress_port: 8099
 panel_icon: "mdi:space-station"
-panel_title: "SC Telemetry"
+panel_title: "SC2M"
 ports:
   "8765/tcp": 8765
 ports_description:

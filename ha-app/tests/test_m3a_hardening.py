@@ -59,18 +59,18 @@ def test_auth_rate_limiter_backoff_and_recovery() -> None:
     now = 10.0
     limiter = _AuthRateLimiter(max_failures=3, max_backoff_seconds=60.0, time_fn=lambda: now)
 
-    assert limiter.record_failure("10.0.0.5") is None
-    assert limiter.record_failure("10.0.0.5") is None
-    blocked = limiter.record_failure("10.0.0.5")
+    assert limiter.record_failure("192.0.2.5") is None
+    assert limiter.record_failure("192.0.2.5") is None
+    blocked = limiter.record_failure("192.0.2.5")
     assert blocked == 1.0
-    assert limiter.check_blocked("10.0.0.5") == pytest.approx(1.0)
+    assert limiter.check_blocked("192.0.2.5") == pytest.approx(1.0)
 
     now += 1.1
-    assert limiter.check_blocked("10.0.0.5") is None
-    assert limiter.record_failure("10.0.0.5") == 2.0
+    assert limiter.check_blocked("192.0.2.5") is None
+    assert limiter.record_failure("192.0.2.5") == 2.0
 
-    limiter.record_success("10.0.0.5")
-    assert limiter.check_blocked("10.0.0.5") is None
+    limiter.record_success("192.0.2.5")
+    assert limiter.check_blocked("192.0.2.5") is None
 
 
 @pytest.mark.asyncio

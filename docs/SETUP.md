@@ -1,4 +1,4 @@
-# Configuration and First-Run Setup Guide
+# Star Citizen 2 MQTT (SC2M) — Configuration and First-Run Setup Guide
 
 Follow this sequence to configure telemetry, verify your connection, and import a dashboard.
 
@@ -41,7 +41,7 @@ Follow this sequence to configure telemetry, verify your connection, and import 
 5. Select a PEM file in **Custom CA Certificate** only if you use `wss` with a private certificate.
 6. Click **Generate** in the **Bearer Token** row to create a random 256-bit secret.
 7. Click **Copy** to copy the **Bearer Token** to your clipboard.
-8. Open **Home Assistant App** (**Star Citizen Telemetry**) > **Configuration**, paste the token into `ws_token`, click **Save**, and restart the App.
+8. Open **Home Assistant App** (**Star Citizen 2 MQTT**) > **Configuration**, paste the token into `ws_token`, click **Save**, and restart the App.
 9. Return to **Windows Telemetry Bridge** and click **Test Connection**.
 10. Click **Save & Apply** in the bottom bar when the connection test passes.
 
@@ -89,7 +89,7 @@ Choose either the Material Symbols dashboard ([sc_telemetry_dashboard.yaml](../d
 1. Open [sc_telemetry_dashboard.yaml](../dashboards/sc_telemetry_dashboard.yaml) or [sc_telemetry_dashboard_native.yaml](../dashboards/sc_telemetry_dashboard_native.yaml) and copy all YAML contents.
 2. Open Home Assistant in your browser and select **Settings** > **Dashboards**.
 3. Click **Add Dashboard** > **New dashboard from scratch**.
-4. Enter `Star Citizen Telemetry` as the title and click **Create**.
+4. Enter `Star Citizen 2 MQTT` (or `SC2M`) as the title and click **Create**.
 5. Open the new dashboard.
 6. Click the top-right pencil icon to enter edit mode.
 7. Click the top-right three-dot menu and select **Raw configuration editor**.

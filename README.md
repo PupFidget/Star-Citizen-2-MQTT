@@ -1,16 +1,24 @@
-# Star Citizen Telemetry to Home Assistant (MQTT Discovery)
+# Star Citizen 2 MQTT (SC2M)
+
+<p>
+  <a href="https://github.com/PupFidget/Star-Citizen-Telemetry-MQTT">
+    <img src="assets/sc2m-icon.svg" alt="Star Citizen 2 MQTT (SC2M)" width="96" height="96">
+  </a>
+</p>
+
+[![Open your Home Assistant instance and show the add app repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FPupFidget%2FStar-Citizen-Telemetry-MQTT)
 
 ## Overview and Key Features
 
-This project streams Star Citizen local telemetry to Home Assistant through MQTT Discovery.
+**Star Citizen 2 MQTT** (**SC2M**) streams Star Citizen local telemetry to Home Assistant through MQTT Discovery.
 It runs as two decoupled components: **Windows Telemetry Bridge** and **Home Assistant App**.
 
 - Collects live flight, ship, shield, power, and pilot telemetry from local gRPC port `127.0.0.1:2942`.
 - Publishes 125 entities (`102` sensors and `23` safe controls) under two devices: **Star Citizen Active Ship** and **Star Citizen Pilot**.
 - Supports read-only **LIVE 4.x** telemetry and bidirectional **5.0 / 5.1 PTU** ship controls.
-- Ships a native Windows 11 GUI, system tray icon, and per-user `.msi` installer (`StarCitizenTelemetryBridge`).
+- Ships a native Windows 11 GUI, system tray icon, and per-user `.msi` installer (`Star Citizen 2 MQTT`).
 - Provides an offline Mock Simulator and JSONL record/replay mode for testing without the game.
-- Serves an Ingress status page (`SC Telemetry`) inside Home Assistant.
+- Serves an Ingress status page (**SC2M**) inside Home Assistant.
 
 ### Architecture
 
@@ -24,7 +32,7 @@ It runs as two decoupled components: **Windows Telemetry Bridge** and **Home Ass
                                                               + Bearer Token (port 8765)
                                                                            v
 +---------------------------+     MQTT Discovery / LWT      +-------------------------------------------+
-| Home Assistant Dashboards | <---------------------------- | Home Assistant App (sc_telemetry v0.1.0)  |
+| Home Assistant Dashboards | <---------------------------- | Home Assistant App (SC2M / sc_telemetry)  |
 | & Entities (HAOS / Pi)    | <===========================> | + Mosquitto MQTT Broker + Ingress (:8099) |
 +---------------------------+   Switch / Button Commands    +-------------------------------------------+
 ```
@@ -59,9 +67,26 @@ It runs as two decoupled components: **Windows Telemetry Bridge** and **Home Ass
 - **Least-Privilege Container:** **Home Assistant App** runs as non-root user `sc_telemetry` without `host_network` or `privileged` flags.
 - **Immutable Safety Lock:** The allowlist permanently blocks `self_destruct`, `eject`, and weapon fire actions in both the bridge and UI.
 
+## Home Assistant App Store
+
+Add this repository to your Home Assistant instance with one click or by URL.
+
+[![Open your Home Assistant instance and show the add app repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FPupFidget%2FStar-Citizen-Telemetry-MQTT)
+
+Repository URL:
+
+```text
+https://github.com/PupFidget/Star-Citizen-Telemetry-MQTT
+```
+
+1. Open Home Assistant and select **Settings** > **Apps**.
+2. Select **Install app**.
+3. Open the top-right three-dot menu and select **Repositories**.
+4. Paste `https://github.com/PupFidget/Star-Citizen-Telemetry-MQTT` and click **Add**.
+
 ## Quick Start
 
-1. Install **Home Assistant App** (`sc_telemetry`) and configure `ws_token` in Home Assistant. See [Installation Guide](docs/INSTALL.md).
+1. Install **Home Assistant App** (**Star Citizen 2 MQTT**) and configure `ws_token` in Home Assistant. See [Installation Guide](docs/INSTALL.md).
 2. Download and run the **Windows Telemetry Bridge** `.msi` installer on Windows 11. See [Installation Guide](docs/INSTALL.md).
 3. Enable Star Citizen telemetry and test your WebSocket **Bearer Token** connection. See [Configuration and Setup Guide](docs/SETUP.md).
 4. Import a Lovelace dashboard into Home Assistant. See [Configuration and Setup Guide](docs/SETUP.md).

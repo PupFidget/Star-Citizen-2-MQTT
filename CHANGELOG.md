@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1] - 2026-12-19
+
+### Changed
+
+- Redesigned the Home Assistant Ingress Web UI (`ha-app/sc_telemetry/app/static/`) using Material 3 Expressive and Home Assistant UI guidelines with automatic light/dark host theme sync, neutral surface elevation, tonal connection tile cards, linear progress meters for ship and pilot status, shape-morph simulator controls, keyboard-accessible segmented tabs, and forced-colors support.
+- Rewrote Ingress Web UI labels, status messages, and empty states in clear, concise, active language.
+
 ## [2.0.0] - 2026-12-19
 
 ### Breaking Changes
@@ -170,6 +177,7 @@
 - **Windows 11 Desktop App & Per-User Installer (`windows-app/`, `windows-installer/`):** `.NET 9` Fluent UI + System Tray configuration app, 256-bit CSPRNG Bearer Token generator with DPAPI encryption, atomic `USER.cfg` editor, PyInstaller `--onedir` (`upx=False`) bundled worker, and WiX per-user `.msi` installer.
 - **Dashboards, Tests & CI (`dashboards/`, `tests/`, `.github/workflows/release.yml`):** Material Symbols and pure-native Lovelace Sections dashboards, Dockerized end-to-end integration tests, `pip-audit` and NuGet vulnerability audits, `.gitignore` hardening, and automated GitHub Releases.
 
+[2.0.1]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v2.0.0...main
 [2.0.0]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.4...v2.0.0
 [1.1.4]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.2...v1.1.3

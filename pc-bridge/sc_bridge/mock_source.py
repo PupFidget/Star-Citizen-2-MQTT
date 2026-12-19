@@ -1,4 +1,4 @@
-"""Deterministic & scenario-driven synthetic Star Citizen telemetry generator."""
+"""Deterministic & scenario-driven synthetic Star Citizen 5.0 LIVE telemetry generator."""
 
 from __future__ import annotations
 
@@ -6,14 +6,13 @@ import copy
 import math
 from typing import Any
 
+from . import PATCH_MODE
+
 _SCENARIO_ALIASES = {
-    "default": "5x_cycle",
-    "flight_cycle": "5x_cycle",
-    "5x": "5x_cycle",
-    "5x_cycle": "5x_cycle",
-    "4x": "4x_cycle",
-    "patch_4x": "4x_cycle",
-    "4x_cycle": "4x_cycle",
+    "default": "flight_cycle",
+    "flight_cycle": "flight_cycle",
+    "5x": "flight_cycle",
+    "5x_cycle": "flight_cycle",
     "on_foot": "on_foot",
     "vitals_alert": "vitals_alert",
     "high_rate": "high_rate",
@@ -21,13 +20,12 @@ _SCENARIO_ALIASES = {
 
 
 class MockTelemetrySource:
-    """Generates raw TelemetryStreamResponse-shaped dictionaries for testing and --mock mode."""
+    """Generates raw official sc.game.telemetry.v1 (sc-5.0.4) frames for testing and --mock mode."""
 
-    def __init__(self, scenario: str = "5x_cycle") -> None:
+    def __init__(self, scenario: str = "flight_cycle") -> None:
         canonical = _SCENARIO_ALIASES.get(scenario.lower(), scenario.lower())
         if canonical not in {
-            "5x_cycle",
-            "4x_cycle",
+            "flight_cycle",
             "on_foot",
             "vitals_alert",
             "high_rate",
@@ -35,10 +33,13 @@ class MockTelemetrySource:
             raise ValueError(f"Unknown mock scenario: {scenario}")
         self.scenario = canonical
         self._tick = 0
+        self._contract_rev = 1
+        self._last_sent_contract_rev = 0
         self._state: dict[str, Any] = {
             "lights_enabled": False,
             "gear": "DEPLOYED",
             "vtol": "RETRACTED",
+            "transformation": "RETRACTED",
             "doors_open": "CLOSED",
             "doors_lock": "UNLOCKED",
             "ifcs_coupled": True,
@@ -46,10 +47,17 @@ class MockTelemetrySource:
             "ifcs_speed_limiter": True,
             "ifcs_esp": True,
             "ifcs_g_safe": True,
+            "ifcs_proximity_assist": False,
+            "ifcs_stability": True,
+            "ifcs_gravity_compensation": True,
+            "ifcs_wind_compensation": True,
+            "flight_light_amplification": False,
             "power_engines": True,
             "power_weapons": True,
             "power_shields": True,
             "master_mode": "SCM",
+            "operator_mode": "FLIGHT",
+            "g_max": 8.5,
             "decoy_count": 12,
             "noise_count": 8,
             "seated_override": None,
@@ -58,99 +66,105 @@ class MockTelemetrySource:
 
     @property
     def patch_mode(self) -> str:
-        return "4.x" if self.scenario == "4x_cycle" else "5.x"
+        return PATCH_MODE
 
     @property
     def actions_supported(self) -> bool:
-        return self.patch_mode == "5.x"
+        return True
 
     def list_triggerable_actions(self) -> list[dict[str, Any]]:
-        if not self.actions_supported:
-            return []
+        """Return official sc-5.0.4 triggerable actions plus blocked examples for safety testing."""
         return [
             {"action_name": "v_lights", "category": "lights_controller", "holdable": False},
-            {"action_name": "v_flightready", "category": "spaceship_general", "holdable": False},
-            {"action_name": "v_open_all_doors", "category": "spaceship_general", "holdable": False},
-            {"action_name": "v_close_all_doors", "category": "spaceship_general", "holdable": False},
-            {"action_name": "v_lock_all_doors", "category": "spaceship_general", "holdable": False},
-            {"action_name": "v_unlock_all_doors", "category": "spaceship_general", "holdable": False},
             {"action_name": "v_toggle_landing_system", "category": "spaceship_movement", "holdable": False},
-            {"action_name": "v_toggle_vtol", "category": "spaceship_movement", "holdable": False},
-            {"action_name": "v_ifcs_toggle_coupled", "category": "spaceship_movement", "holdable": False},
-            {"action_name": "v_ifcs_toggle_cruise_mode", "category": "spaceship_movement", "holdable": False},
-            {"action_name": "v_ifcs_toggle_speed_limiter", "category": "spaceship_movement", "holdable": False},
+            {"action_name": "v_vtol_toggle", "category": "spaceship_movement", "holdable": False},
+            {"action_name": "v_ifcs_vector_decoupling_toggle", "category": "spaceship_movement", "holdable": False},
             {"action_name": "v_ifcs_toggle_esp", "category": "spaceship_movement", "holdable": False},
-            {"action_name": "v_ifcs_toggle_gsafe", "category": "spaceship_movement", "holdable": False},
-            {"action_name": "v_toggle_qdrive_engagement", "category": "spaceship_quantum", "holdable": False},
-            {"action_name": "v_invoke_ping", "category": "spaceship_radar", "holdable": True},
-            {"action_name": "v_power_toggle_all", "category": "spaceship_power", "holdable": False},
+            {"action_name": "v_ifcs_gravity_compensation_toggle", "category": "spaceship_movement", "holdable": False},
+            {"action_name": "v_ifcs_toggle_gforce_safety", "category": "spaceship_movement", "holdable": False},
+            {"action_name": "v_ifcs_throttle_swap_mode", "category": "spaceship_movement", "holdable": False},
+            {"action_name": "v_ifcs_speed_limiter_toggle", "category": "spaceship_movement", "holdable": False},
+            {"action_name": "v_ifcs_proximity_assist_toggle", "category": "spaceship_movement", "holdable": False},
+            {"action_name": "v_ifcs_stability_toggle", "category": "spaceship_movement", "holdable": False},
+            {"action_name": "v_ifcs_wind_compensation_toggle", "category": "spaceship_movement", "holdable": False},
+            {"action_name": "v_power_toggle", "category": "spaceship_power", "holdable": False},
             {"action_name": "v_power_toggle_thrusters", "category": "spaceship_power", "holdable": False},
             {"action_name": "v_power_toggle_weapons", "category": "spaceship_power", "holdable": False},
             {"action_name": "v_power_toggle_shields", "category": "spaceship_power", "holdable": False},
-            {"action_name": "v_master_mode_cycle", "category": "spaceship_movement", "holdable": False},
-            {"action_name": "v_weapon_countermeasure_decoy_launch", "category": "spaceship_movement", "holdable": False},
-            {"action_name": "v_weapon_countermeasure_noise_launch", "category": "spaceship_movement", "holdable": False},
-            {"action_name": "v_exit_seat", "category": "seat_general", "holdable": False},
-            {"action_name": "v_fire_weapon_group_1", "category": "spaceship_movement", "holdable": False},
+            {"action_name": "v_toggle_all_doors", "category": "spaceship_general", "holdable": False},
+            {"action_name": "v_toggle_all_doorlocks", "category": "spaceship_general", "holdable": False},
+            {"action_name": "v_light_amplification_toggle", "category": "seat_general", "holdable": False},
+            {"action_name": "v_master_mode_set_scm", "category": "spaceship_movement", "holdable": False},
+            {"action_name": "v_master_mode_set_stealth", "category": "spaceship_movement", "holdable": False},
+            {"action_name": "v_operator_mode_cycle_forward", "category": "seat_general", "holdable": False},
+            {"action_name": "v_ifcs_reset_gmeter_max", "category": "spaceship_movement", "holdable": False},
+            {"action_name": "v_invoke_ping", "category": "spaceship_radar", "holdable": True},
+            {"action_name": "v_transform_deploy", "category": "spaceship_movement", "holdable": False},
+            {"action_name": "v_transform_retract", "category": "spaceship_movement", "holdable": False},
+            # Blocked by safety denylist / not allowlisted (included to mirror game responses)
+            {"action_name": "v_attack1", "category": "spaceship_weapons", "holdable": False},
             {"action_name": "v_self_destruct", "category": "spaceship_general", "holdable": False},
             {"action_name": "v_eject", "category": "seat_general", "holdable": False},
         ]
 
     def trigger_action(self, action_name: str, hold_ms: int | None = None) -> tuple[str, str]:
-        """Mutate mock state to simulate executing an allowlisted 5.0+ game action."""
-        if not self.actions_supported:
-            return "FAILED", "Actions not supported in 4.x mock mode"
-
+        """Mutate mock state to simulate executing an allowlisted official 5.0 LIVE action."""
         s = self._state
         if action_name == "v_lights":
             s["lights_enabled"] = not s["lights_enabled"]
         elif action_name == "v_toggle_landing_system":
             s["gear"] = "RETRACTED" if s["gear"] in ("DEPLOYED", "DEPLOYING") else "DEPLOYED"
-        elif action_name == "v_toggle_vtol":
+        elif action_name == "v_vtol_toggle":
             s["vtol"] = "RETRACTED" if s["vtol"] in ("DEPLOYED", "DEPLOYING") else "DEPLOYED"
-        elif action_name == "v_ifcs_toggle_coupled":
+        elif action_name == "v_transform_deploy":
+            s["transformation"] = "DEPLOYED"
+        elif action_name == "v_transform_retract":
+            s["transformation"] = "RETRACTED"
+        elif action_name == "v_ifcs_vector_decoupling_toggle":
             s["ifcs_coupled"] = not s["ifcs_coupled"]
-        elif action_name == "v_ifcs_toggle_cruise_mode":
+        elif action_name == "v_ifcs_throttle_swap_mode":
             s["ifcs_cruise_mode"] = not s["ifcs_cruise_mode"]
-        elif action_name == "v_ifcs_toggle_speed_limiter":
+        elif action_name == "v_ifcs_speed_limiter_toggle":
             s["ifcs_speed_limiter"] = not s["ifcs_speed_limiter"]
         elif action_name == "v_ifcs_toggle_esp":
             s["ifcs_esp"] = not s["ifcs_esp"]
-        elif action_name == "v_ifcs_toggle_gsafe":
+        elif action_name == "v_ifcs_toggle_gforce_safety":
             s["ifcs_g_safe"] = not s["ifcs_g_safe"]
+        elif action_name == "v_ifcs_gravity_compensation_toggle":
+            s["ifcs_gravity_compensation"] = not s["ifcs_gravity_compensation"]
+        elif action_name == "v_ifcs_proximity_assist_toggle":
+            s["ifcs_proximity_assist"] = not s["ifcs_proximity_assist"]
+        elif action_name == "v_ifcs_stability_toggle":
+            s["ifcs_stability"] = not s["ifcs_stability"]
+        elif action_name == "v_ifcs_wind_compensation_toggle":
+            s["ifcs_wind_compensation"] = not s["ifcs_wind_compensation"]
+        elif action_name == "v_light_amplification_toggle":
+            s["flight_light_amplification"] = not s["flight_light_amplification"]
         elif action_name == "v_power_toggle_thrusters":
             s["power_engines"] = not s["power_engines"]
         elif action_name == "v_power_toggle_weapons":
             s["power_weapons"] = not s["power_weapons"]
         elif action_name == "v_power_toggle_shields":
             s["power_shields"] = not s["power_shields"]
-        elif action_name == "v_power_toggle_all":
+        elif action_name == "v_power_toggle":
             new_val = not (s["power_engines"] and s["power_weapons"] and s["power_shields"])
             s["power_engines"] = new_val
             s["power_weapons"] = new_val
             s["power_shields"] = new_val
-        elif action_name == "v_flightready":
-            s["power_engines"] = True
-            s["power_weapons"] = True
-            s["power_shields"] = True
-        elif action_name == "v_open_all_doors":
-            s["doors_open"] = "OPENED"
-        elif action_name == "v_close_all_doors":
-            s["doors_open"] = "CLOSED"
-        elif action_name == "v_lock_all_doors":
-            s["doors_lock"] = "LOCKED"
-        elif action_name == "v_unlock_all_doors":
-            s["doors_lock"] = "UNLOCKED"
-        elif action_name == "v_master_mode_cycle":
-            modes = ["SCM", "NAVIGATION", "STEALTH"]
-            idx = modes.index(s["master_mode"]) if s["master_mode"] in modes else 0
-            s["master_mode"] = modes[(idx + 1) % len(modes)]
-        elif action_name == "v_weapon_countermeasure_decoy_launch":
-            s["decoy_count"] = max(0, int(s["decoy_count"]) - 1)
-        elif action_name == "v_weapon_countermeasure_noise_launch":
-            s["noise_count"] = max(0, int(s["noise_count"]) - 1)
-        elif action_name == "v_exit_seat":
-            s["seated_override"] = False
+        elif action_name == "v_toggle_all_doors":
+            s["doors_open"] = "OPENED" if s["doors_open"] != "OPENED" else "CLOSED"
+        elif action_name == "v_toggle_all_doorlocks":
+            s["doors_lock"] = "LOCKED" if s["doors_lock"] != "LOCKED" else "UNLOCKED"
+        elif action_name == "v_master_mode_set_scm":
+            s["master_mode"] = "SCM"
+        elif action_name == "v_master_mode_set_stealth":
+            s["master_mode"] = "STEALTH"
+        elif action_name == "v_operator_mode_cycle_forward":
+            modes = ["FLIGHT", "COMBAT", "SCANNING", "QUANTUM_NAVIGATION"]
+            idx = modes.index(s["operator_mode"]) if s["operator_mode"] in modes else 0
+            s["operator_mode"] = modes[(idx + 1) % len(modes)]
+        elif action_name == "v_ifcs_reset_gmeter_max":
+            s["g_max"] = 1.0
         elif action_name == "v_invoke_ping":
             s["last_ping_hold_ms"] = hold_ms
 
@@ -167,22 +181,67 @@ class MockTelemetrySource:
             return self._build_vitals_alert_frame(idx)
         if self.scenario == "high_rate":
             return self._build_high_rate_frame(idx)
-        if self.scenario == "4x_cycle":
-            return self._build_cycle_frame(idx, is_5x=False)
-        return self._build_cycle_frame(idx, is_5x=True)
+        return self._build_cycle_frame(idx)
 
-    def _build_cycle_frame(self, idx: int, *, is_5x: bool) -> dict[str, Any]:
+    def _build_header_and_game(self, idx: int) -> dict[str, Any]:
+        return {
+            "header": {
+                "sequence": idx + 1,
+                "game_time_unix_ms": 1766000000000 + idx * 50,
+            },
+            "game": {
+                "state": "GAME_STATE_IN_GAME",
+                "menu_open": False,
+                "game_mode": "SC_Default",
+                "debug": {
+                    "fps": round(58.0 + 4.0 * math.sin(idx * 0.2), 1),
+                    "frame_time_ms": 16.8,
+                    "main_thread_ms": 11.2,
+                    "render_thread_ms": 9.4,
+                    "gpu_ms": 14.5,
+                    "vram": {"used_mb": 9840, "budget_mb": 16384},
+                    "network": {
+                        "ping_ms": 32.0,
+                        "packet_loss_percent": 0.0,
+                        "bits_per_second_in": 128000,
+                        "bits_per_second_out": 42000,
+                    },
+                    "server": {
+                        "fps": 22.5,
+                        "min_frame_time_ms": 38.0,
+                        "max_frame_time_ms": 58.0,
+                        "hitch_count": 0,
+                    },
+                    "universe_time_unix_ms": 1766000000000 + idx * 50,
+                    "shard_id": "pub_use1b_1001",
+                    "shard_name": "USE1B-042",
+                },
+            },
+        }
+
+    def _build_tracked_contract(self) -> dict[str, Any]:
+        include_details = self._contract_rev != self._last_sent_contract_rev
+        contract: dict[str, Any] = {"revision": self._contract_rev}
+        if include_details:
+            self._last_sent_contract_rev = self._contract_rev
+            contract["details"] = {
+                "contract_id": "cargo_haul_stanton_01",
+                "title": "Local Cargo Haul",
+                "giver_name": "Covalex Shipping",
+                "current_objective": {"text": "Deliver 3/5 boxes to Area18"},
+                "objectives_completed": 3,
+                "objectives_total": 5,
+                "ends_at_unix_ms": None,
+            }
+        return contract
+
+    def _build_cycle_frame(self, idx: int) -> dict[str, Any]:
         phase = idx % 24
         events: list[dict[str, str]] = []
 
         if idx == 0:
             events.append({"type": "GAME_EVENT_TYPE_ACTOR_SPAWN"})
 
-        # Phases:
-        # 0..1: on foot before boarding (unless seated_override is True)
-        # 2: enter seat
-        # 3..19: seated flight
-        # 20..23: leave seat -> on foot
         if self._state["seated_override"] is False:
             seated = False
         else:
@@ -203,12 +262,11 @@ class MockTelemetrySource:
                 frame["events"] = {"events": events}
             return frame
 
-        # Flight progression during seated phase
         flight_step = max(0, phase - 2)
         is_landed = flight_step < 2 or flight_step > 15
         speed = 0.0 if is_landed else round(45.0 + 18.0 * math.sin(flight_step * 0.45), 2)
-        altitude = 3.4028235e38 if flight_step in (10, 11) else round(120.0 + flight_step * 35.0, 2)
-        radar_alt = 3.4028235e38 if is_landed is False and flight_step > 8 else round(15.0 + flight_step * 5.0, 2)
+        altitude = None if flight_step in (10, 11) else round(120.0 + flight_step * 35.0, 2)
+        radar_alt = 3.4028235e38 if (not is_landed and flight_step > 8) else round(15.0 + flight_step * 5.0, 2)
         gear = self._state["gear"] if is_landed else "VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTED"
         if flight_step == 3:
             gear = "VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTING"
@@ -221,7 +279,6 @@ class MockTelemetrySource:
 
         frame = self._base_seated_frame(
             idx=idx,
-            is_5x=is_5x,
             is_landed=is_landed,
             gear=gear,
             lights_enabled=lights,
@@ -230,6 +287,7 @@ class MockTelemetrySource:
             radar_altitude=radar_alt,
             boost_engaged=boost_engaged,
             boost_critical=boost_critical,
+            qt_traveling=flight_step in (10, 11),
         )
         if events:
             frame["events"] = {"events": events}
@@ -253,7 +311,7 @@ class MockTelemetrySource:
         if step == 1:
             vitals["health"] = {"current": 24.0, "max": 100.0}
         elif step == 2:
-            vitals["oxygen"] = {"current": 18.0, "max": 100.0}
+            vitals["oxygen"] = {"current": 0.18, "max": 1.0}
         elif step == 3:
             vitals["heart_rate"] = 152.0
             vitals["body_temperature"] = {"current": 39.1, "max": 42.0}
@@ -266,10 +324,8 @@ class MockTelemetrySource:
         return frame
 
     def _build_high_rate_frame(self, idx: int) -> dict[str, Any]:
-        # Tiny oscillations below delta thresholds interspersed with discrete switches
         frame = self._base_seated_frame(
             idx=idx,
-            is_5x=True,
             is_landed=False,
             gear="VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTED",
             lights_enabled=(idx % 20) >= 10,
@@ -278,6 +334,7 @@ class MockTelemetrySource:
             radar_altitude=150.0 + (idx % 4) * 0.1,
             boost_engaged=False,
             boost_critical=False,
+            qt_traveling=False,
         )
         if idx % 25 == 5:
             frame["events"] = {"events": [{"type": "GAME_EVENT_TYPE_ACTOR_ENTER_SEAT"}]}
@@ -286,51 +343,68 @@ class MockTelemetrySource:
     def _base_actor_only_frame(
         self, idx: int, *, locomotion: str, external_temp: float
     ) -> dict[str, Any]:
-        return {
-            "vehicle": None,
-            "weapons": None,
-            "events": None,
-            "actor": {
-                "vitals": {
-                    "health": {"current": 100.0, "max": 100.0},
-                    "oxygen": {"current": 99.5 - (idx % 4) * 0.1, "max": 100.0},
-                    "hunger": {"current": 92.0, "max": 100.0},
-                    "thirst": {"current": 90.0, "max": 100.0},
-                    "body_temperature": {"current": 37.0, "max": 42.0},
-                    "heart_rate": 68.0 + (idx % 3) * 0.2,
-                    "gravity": 1.0 + (0.0001 if idx % 2 else 0.0),
-                    "pressure": 1.0,
-                    "intoxication_level": 0,
+        base = self._build_header_and_game(idx)
+        base.update(
+            {
+                "vehicle": None,
+                "weapons": None,
+                "events": None,
+                "actor": {
+                    "vitals": {
+                        "health": {"current": 100.0, "max": 100.0},
+                        "oxygen": {"current": round(0.995 - (idx % 4) * 0.001, 4), "max": 1.0},
+                        "hunger": {"current": 92.0, "max": 100.0},
+                        "thirst": {"current": 90.0, "max": 100.0},
+                        "body_temperature": {"current": 37.0, "max": 42.0},
+                        "heart_rate": 68.0 + (idx % 3) * 0.2,
+                        "gravity": 1.0 + (0.0001 if idx % 2 else 0.0),
+                        "pressure": 1.0,
+                        "intoxication_level": 0,
+                    },
+                    "state": {
+                        "locomotion": locomotion,
+                        "crew_role": "ACTOR_CREW_ROLE_UNSPECIFIED",
+                        "seat_name": "",
+                        "uec_balance": 125000,
+                        "operator_mode": None,
+                        "location": {
+                            "hierarchy": [
+                                {"id": "stanton", "display_name": "Stanton"},
+                                {"id": "arccorp", "display_name": "ArcCorp"},
+                                {"id": "area18", "display_name": "Area18"},
+                            ],
+                            "jurisdiction": {"id": "arccorp_law", "display_name": "ArcCorp"},
+                            "armistice_zone": True,
+                        },
+                        "tracked_contract": self._build_tracked_contract(),
+                        "crime_stat": 0,
+                        "player_name": "PilotExample",
+                    },
+                    "environment": {
+                        "external_temperature": external_temp,
+                        "ambient_radiation_rate": 0.0,
+                        "breathable_atmosphere": True,
+                    },
                 },
-                "state": {
-                    "locomotion": locomotion,
-                    "crew_role": "ACTOR_CREW_ROLE_UNSPECIFIED",
-                    "seat_name": "",
-                    "uec_balance": 125000,
-                },
-                "environment": {
-                    "external_temperature": external_temp,
-                    "ambient_radiation_rate": 0.0,
-                    "breathable_atmosphere": True,
-                },
-            },
-            "force_feedback": None,
-            "turret": None,
-        }
+                "force_feedback": None,
+                "turret": None,
+            }
+        )
+        return base
 
     def _base_seated_frame(
         self,
         *,
         idx: int,
-        is_5x: bool,
         is_landed: bool,
         gear: str,
         lights_enabled: bool,
         speed: float,
-        altitude: float,
+        altitude: float | None,
         radar_altitude: float,
         boost_engaged: bool,
         boost_critical: bool,
+        qt_traveling: bool,
     ) -> dict[str, Any]:
         s = self._state
         vstate: dict[str, Any] = {
@@ -347,7 +421,7 @@ class MockTelemetrySource:
                 "pwr": "ANNUNCIATOR_STATE_NOMINAL",
                 "wpn": "ANNUNCIATOR_STATE_NOMINAL",
                 "thr": "ANNUNCIATOR_STATE_MAJOR_ON" if boost_critical else "ANNUNCIATOR_STATE_NOMINAL",
-                "shld": "ANNUNCIATOR_STATE_NOMINAL" if is_5x else "ANNUNCIATOR_STATE_OFF",
+                "shld": "ANNUNCIATOR_STATE_NOMINAL",
                 "cool": "ANNUNCIATOR_STATE_NOMINAL",
                 "qdrv": "ANNUNCIATOR_STATE_NOMINAL",
                 "radr": "ANNUNCIATOR_STATE_NOMINAL",
@@ -360,34 +434,34 @@ class MockTelemetrySource:
                     "is_landed": is_landed,
                     "gear": gear,
                     "vtol": f"VEHICLE_COMPONENT_DEPLOYMENT_STATE_{s['vtol']}",
-                    "transformation": "VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTED",
+                    "transformation": f"VEHICLE_COMPONENT_DEPLOYMENT_STATE_{s['transformation']}",
                 },
                 "settings": {
-                    "ifcs_coupled": {"enabled": s["ifcs_coupled"], "active": s["ifcs_coupled"]},
-                    "ifcs_esp": {"enabled": s["ifcs_esp"], "active": s["ifcs_esp"]},
-                    "ifcs_gravity_compensation": {"enabled": True, "active": not is_landed},
-                    "ifcs_g_safe": {"enabled": s["ifcs_g_safe"], "active": not boost_engaged},
-                    "ifcs_cruise_mode": {"enabled": s["ifcs_cruise_mode"], "active": s["ifcs_cruise_mode"]},
+                    "ifcs_coupled": {"enabled": True, "active": s["ifcs_coupled"]},
+                    "ifcs_esp": {"enabled": True, "active": s["ifcs_esp"]},
+                    "ifcs_gravity_compensation": {"enabled": True, "active": s["ifcs_gravity_compensation"] and not is_landed},
+                    "ifcs_g_safe": {"enabled": True, "active": s["ifcs_g_safe"] and not boost_engaged},
+                    "ifcs_cruise_mode": {"enabled": True, "active": s["ifcs_cruise_mode"]},
                     "ifcs_spacebreak_enables_boost": False,
-                    "ifcs_speed_limiter": {"enabled": s["ifcs_speed_limiter"], "active": s["ifcs_speed_limiter"]},
-                    "ifcs_proximity_assist": {"enabled": False, "active": False},
+                    "ifcs_speed_limiter": {"enabled": True, "active": s["ifcs_speed_limiter"]},
+                    "ifcs_proximity_assist": {"enabled": True, "active": s["ifcs_proximity_assist"]},
                     "ifcs_proximity_assist_landing": {"enabled": True, "active": is_landed},
-                    "ifcs_stability": {"enabled": True, "active": True},
+                    "ifcs_stability": {"enabled": True, "active": s["ifcs_stability"]},
                     "ifcs_core": {"enabled": True, "active": True},
                     "advanced_hud_enabled_scm": s["master_mode"] == "SCM",
                     "advanced_hud_enabled_nav": s["master_mode"] == "NAVIGATION",
                     "advanced_hud_labels": True,
                     "course_prediction": True,
-                    "ifcs_wind_compensation": {"enabled": True, "active": not is_landed},
+                    "ifcs_wind_compensation": {"enabled": True, "active": s["ifcs_wind_compensation"] and not is_landed},
                     "ifcs_g_safe_disabled_by_boost": boost_engaged,
                     "ifcs_command_behaviour": {"enabled": False, "active": False},
-                    "flight_light_amplification": False,
+                    "flight_light_amplification": s["flight_light_amplification"],
                 },
                 "instruments": {
                     "speed": speed,
                     "hydrogen_fuel": max(0.0, 0.94 - (idx % 20) * 0.002),
                     "quantum_fuel": 0.88,
-                    "g_meter": {"current": 1.0 + (2.4 if boost_engaged else 0.1), "max": 8.5},
+                    "g_meter": {"current": 1.0 + (2.4 if boost_engaged else 0.1), "max": s["g_max"]},
                     "boost": {
                         "engaged": boost_engaged,
                         "output": 0.85 if boost_engaged else 0.0,
@@ -397,7 +471,7 @@ class MockTelemetrySource:
                     "altitude": altitude,
                     "radar_altitude": radar_altitude,
                     "vertical_speed_indicator": 0.0 if is_landed else round(8.5 * math.cos(idx * 0.3), 2),
-                    "atmospheric_density": 0.82 if altitude < 1000.0 else 0.02,
+                    "atmospheric_density": 0.82 if (altitude is not None and altitude < 1000.0) else 0.02,
                     "heading": float((idx * 7) % 360),
                 },
             },
@@ -412,30 +486,31 @@ class MockTelemetrySource:
                 "shield_generators": s["power_shields"],
                 "shield_emitters": s["power_shields"],
             },
-            "shields": (
-                {
-                    "level": 0.96 if s["power_shields"] else 0.0,
-                    "faces": (
-                        [0.98, 0.95, 0.96, 0.95]
-                        if s["power_shields"]
-                        else [0.0, 0.0, 0.0, 0.0]
-                    ),
-                }
-                if is_5x
-                else None
-            ),
-            "health": 1.0 if is_5x else 0.0,
-            "master_mode": (
-                {
-                    "mode": f"VEHICLE_MASTER_MODE_{s['master_mode']}",
-                    "spooled": s["master_mode"] == "NAVIGATION",
-                }
-                if is_5x
-                else None
-            ),
+            "shields": {
+                "level": 0.96 if s["power_shields"] else 0.0,
+                "faces": (
+                    [0.98, 0.95, 0.96, 0.95]
+                    if s["power_shields"]
+                    else [0.0, 0.0, 0.0, 0.0]
+                ),
+            },
+            "health": 1.0,
+            "master_mode": {
+                "mode": f"VEHICLE_MASTER_MODE_{s['master_mode']}",
+                "spooled": s["master_mode"] == "NAVIGATION",
+            },
+            "quantum_travel": {
+                "state": "QUANTUM_TRAVEL_STATE_TRAVELING" if qt_traveling else "QUANTUM_TRAVEL_STATE_IDLE",
+                "spool_ratio": 1.0 if qt_traveling else 0.0,
+                "calibration_ratio": 1.0 if qt_traveling else 0.0,
+                "destination": {"id": "microtech", "display_name": "microTech"} if qt_traveling else None,
+                "eta_seconds": 42.0 if qt_traveling else None,
+                "remaining_distance_m": 12350000000.0 if qt_traveling else None,
+            },
         }
 
-        return copy.deepcopy(
+        frame = self._build_header_and_game(idx)
+        frame.update(
             {
                 "vehicle": {"state": vstate},
                 "weapons": {
@@ -474,7 +549,7 @@ class MockTelemetrySource:
                 "actor": {
                     "vitals": {
                         "health": {"current": 100.0, "max": 100.0},
-                        "oxygen": {"current": 100.0, "max": 100.0},
+                        "oxygen": {"current": 1.0, "max": 1.0},
                         "hunger": {"current": 95.0, "max": 100.0},
                         "thirst": {"current": 93.0, "max": 100.0},
                         "body_temperature": {"current": 37.0, "max": 42.0},
@@ -488,6 +563,18 @@ class MockTelemetrySource:
                         "crew_role": "ACTOR_CREW_ROLE_PILOT",
                         "seat_name": "SeatDriver",
                         "uec_balance": 125000,
+                        "operator_mode": f"ACTOR_OPERATOR_MODE_{s['operator_mode']}",
+                        "location": {
+                            "hierarchy": [
+                                {"id": "stanton", "display_name": "Stanton"},
+                                {"id": "crusader", "display_name": "Crusader"},
+                            ],
+                            "jurisdiction": {"id": "crusader_law", "display_name": "Crusader"},
+                            "armistice_zone": False,
+                        },
+                        "tracked_contract": self._build_tracked_contract(),
+                        "crime_stat": 0,
+                        "player_name": "PilotExample",
                     },
                     "environment": {
                         "external_temperature": 21.0,
@@ -512,3 +599,4 @@ class MockTelemetrySource:
                 "turret": {"light_amplification": False},
             }
         )
+        return copy.deepcopy(frame)

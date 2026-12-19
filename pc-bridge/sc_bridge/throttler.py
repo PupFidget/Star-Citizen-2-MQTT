@@ -20,6 +20,10 @@ DEFAULT_DELTA_THRESHOLDS: dict[str, float] = {
     "shields.level": 0.005,
     "shields.faces": 0.005,
     "vehicle.state.health": 0.005,
+    "qt.ratio": 0.01,
+    "qt.eta": 1.0,
+    "qt.distance": 100.0,
+    "game.fps": 1.0,
     "boost.output": 0.005,
     "boost.reserves": 0.005,
     "g_meter.current": 0.1,
@@ -103,6 +107,7 @@ def _vehicle_non_numeric_snapshot(vehicle: dict[str, Any] | None) -> Any:
     inst = flight.get("instruments") or {}
     boost = inst.get("boost") or {}
     mm = st.get("master_mode")
+    qt = st.get("quantum_travel") or {}
     return {
         "name": st.get("name"),
         "raw_name": st.get("raw_name"),
@@ -116,6 +121,8 @@ def _vehicle_non_numeric_snapshot(vehicle: dict[str, Any] | None) -> Any:
         "flight_settings": fsettings,
         "power": st.get("power"),
         "master_mode": mm,
+        "qt_state": qt.get("state"),
+        "qt_destination": qt.get("destination"),
         "boost_engaged": boost.get("engaged") if inst else None,
         "boost_critical": boost.get("critical") if inst else None,
     }
@@ -180,6 +187,7 @@ class TelemetryThrottler:
             self._last_emitted = copy.deepcopy(out)
             self._last_alerts = curr_alerts
             for rg in (
+                "game.debug",
                 "ship.instruments",
                 "ship.shields_health",
                 "ship.force_feedback",
@@ -191,6 +199,28 @@ class TelemetryThrottler:
         prev = self._last_emitted
         out = copy.deepcopy(payload)
         changed_groups: list[str] = []
+
+        # 0. GameFrame (state/menu_open/game_mode bypass; debug rate-limited at 1 Hz or max_hz)
+        curr_game = payload.get("game")
+        prev_game = prev.get("game")
+        if (curr_game is None) != (prev_game is None):
+            changed_groups.append("game")
+            self._mark_rate("game.debug", ts)
+        elif curr_game is not None and prev_game is not None:
+            game_discrete_changed = (
+                curr_game.get("state") != prev_game.get("state")
+                or curr_game.get("menu_open") != prev_game.get("menu_open")
+                or curr_game.get("game_mode") != prev_game.get("game_mode")
+            )
+            dbg_changed = curr_game.get("debug") != prev_game.get("debug")
+            if game_discrete_changed:
+                changed_groups.append("game")
+                self._mark_rate("game.debug", ts)
+            elif dbg_changed and self._rate_allows("game.debug", ts):
+                changed_groups.append("game")
+                self._mark_rate("game.debug", ts)
+            elif dbg_changed:
+                out["game"]["debug"] = copy.deepcopy(prev_game.get("debug"))
 
         # 1. Events: non-empty events always bypass
         curr_events = payload.get("events")
@@ -236,7 +266,7 @@ class TelemetryThrottler:
             if curr_boost_flags != prev_boost_flags:
                 inst_discrete_changed = True
 
-        # Check shields & health numeric deltas (rate group: ship.shields_health)
+        # Check shields, health & quantum numeric deltas (rate group: ship.shields_health)
         shields_health_delta = self._shields_health_changed(curr_vstate, prev_vstate)
         if veh_discrete_changed:
             changed_groups.append("vehicle.state")
@@ -245,9 +275,10 @@ class TelemetryThrottler:
             changed_groups.append("vehicle.state")
             self._mark_rate("ship.shields_health", ts)
         elif curr_vstate is not None and prev_vstate is not None:
-            # Keep previous numeric shields/health so throttled deltas accumulate cleanly
+            # Keep previous numeric shields/health/quantum so throttled deltas accumulate cleanly
             out["vehicle"]["state"]["shields"] = copy.deepcopy(prev_vstate.get("shields"))
             out["vehicle"]["state"]["health"] = prev_vstate.get("health")
+            out["vehicle"]["state"]["quantum_travel"] = copy.deepcopy(prev_vstate.get("quantum_travel"))
 
         # 4. Vehicle instruments (rate group: ship.instruments)
         curr_inst = ((curr_vstate or {}).get("flight") or {}).get("instruments")
@@ -373,6 +404,19 @@ class TelemetryThrottler:
             for cf, pf in zip(c_faces, p_faces):
                 if _num_exceeds(cf, pf, self.thresholds["shields.faces"]):
                     return True
+        c_qt = curr_vstate.get("quantum_travel")
+        p_qt = prev_vstate.get("quantum_travel")
+        if (c_qt is None) != (p_qt is None):
+            return True
+        if c_qt is not None and p_qt is not None:
+            if _num_exceeds(c_qt.get("spool_ratio"), p_qt.get("spool_ratio"), self.thresholds["qt.ratio"]):
+                return True
+            if _num_exceeds(c_qt.get("calibration_ratio"), p_qt.get("calibration_ratio"), self.thresholds["qt.ratio"]):
+                return True
+            if _num_exceeds(c_qt.get("eta_seconds"), p_qt.get("eta_seconds"), self.thresholds["qt.eta"]):
+                return True
+            if _num_exceeds(c_qt.get("remaining_distance_m"), p_qt.get("remaining_distance_m"), self.thresholds["qt.distance"]):
+                return True
         return False
 
     def _instruments_delta(self, curr: dict[str, Any], prev: dict[str, Any]) -> bool:

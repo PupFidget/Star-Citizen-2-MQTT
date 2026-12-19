@@ -6,9 +6,7 @@ This guide explains how to install and remove **Star Citizen 2 MQTT** (**SC2M**)
 
 ## 1. Install the Home Assistant App
 
-**NOTE:** Make sure the **Mosquitto broker** App is installed and running in Home Assistant first.
-
-**NOTE:** Home Assistant Supervisor clones public GitHub repositories without credentials.
+**NOTE:** Install and start the **Mosquitto broker** App in Home Assistant first.
 
 ### Add the Repository with One Click
 
@@ -20,7 +18,7 @@ This guide explains how to install and remove **Star Citizen 2 MQTT** (**SC2M**)
 
 ### Add the Repository Manually
 
-Copy this exact repository URL:
+Copy this repository URL:
 
 ```text
 https://github.com/PupFidget/Star-Citizen-2-MQTT
@@ -35,26 +33,26 @@ https://github.com/PupFidget/Star-Citizen-2-MQTT
 ### Install and Start the App
 
 1. Refresh the App Store page if needed.
-2. Find the **Star Citizen 2 MQTT** repository and open **Star Citizen 2 MQTT**.
+2. Open **Star Citizen 2 MQTT** under the **Star Citizen 2 MQTT** repository section.
 3. Click **Install** and wait for the container image build to finish.
 4. Open the **Configuration** tab of **Star Citizen 2 MQTT**.
 
-**WARNING:** Never leave `ws_token` empty when your Home Assistant host is reachable on a local network.
+**WARNING:** Always set a strong 256-bit `ws_token` before exposing port `8765` on your local network.
 
-5. Leave `ws_port` at `8765`, or change it if port `8765` is already in use.
-6. Keep `ws_token` ready to paste the 256-bit secret you generate in **Windows Telemetry Bridge** (or enter a strong secret now).
-7. Set `ws_ssl` to `true` and set `ws_certfile` and `ws_keyfile` under `/ssl` if you want `wss://` TLS encryption.
+5. Leave `ws_port` at `8765`, or change it to an available port.
+6. Set `ws_token` to the 256-bit **Bearer Token** generated in **Windows Telemetry Bridge**.
+7. Set `ws_ssl` to `true` and enter `ws_certfile` and `ws_keyfile` under `/ssl` to enable `wss://` TLS encryption.
 8. Click **Save**.
 9. Open the **Info** tab and click **Start**.
-10. Enable **Show in sidebar** if you want quick access to **SC2M**.
-11. Click **Open Web UI** to verify that the Ingress status page loads without errors.
+10. Enable **Show in sidebar** for quick access to **SC2M**.
+11. Click **Open Web UI** to confirm that the Ingress status page loads.
 
 ---
 
 ## 2. Install the Windows 11 App
 
-The `.msi` package installs **Windows Telemetry Bridge** and the bundled worker `sc-bridge-worker.exe`.
-It installs per user under `%LocalAppData%\Programs\StarCitizenTelemetryBridge\` and needs no Python, .NET, or administrator prompt.
+The `.msi` package installs **Windows Telemetry Bridge** and the bundled worker `sc-bridge-worker.exe` under `%LocalAppData%\Programs\StarCitizenTelemetryBridge\`.
+It installs per user and bundles the required .NET 9 and Python runtimes.
 
 1. Open the GitHub Releases page (`https://github.com/PupFidget/Star-Citizen-2-MQTT/releases`).
 2. Download `StarCitizenTelemetryBridge-<version>-win-x64.msi` and `SHA256SUMS.txt`.
@@ -68,15 +66,15 @@ Get-Content .\SHA256SUMS.txt
 
 **WARNING:** Stop and delete the `.msi` file if the two SHA-256 hashes do not match.
 
-5. Compare the hash output from `Get-FileHash` with the hash inside `SHA256SUMS.txt`.
+5. Compare the hash output from `Get-FileHash` with the value in `SHA256SUMS.txt`.
 6. Double-click the `.msi` file to launch the installation wizard.
 
-**NOTE:** Windows SmartScreen can show an unrecognized app warning if the `.msi` is unsigned. Click **More info** and then click **Run anyway** after verifying the SHA-256 hash.
+**NOTE:** If Windows SmartScreen displays an unrecognized app prompt for an unsigned build, click **More info** and then click **Run anyway** after confirming the SHA-256 hash.
 
-7. Follow the wizard steps and accept the default per-user install folder.
-8. Keep **Launch Star Citizen 2 MQTT** selected on the final screen and click **Finish**.
-9. Verify that the **Star Citizen 2 MQTT (SC2M)** window opens and its icon appears in the Windows System Tray.
-10. Follow [Configuration and Setup Guide](SETUP.md) to generate your **Bearer Token** and connect to Home Assistant.
+7. Follow the wizard prompts and accept the default per-user install folder.
+8. Keep **Launch Star Citizen 2 MQTT** selected and click **Finish**.
+9. Confirm that the **Star Citizen 2 MQTT (SC2M)** window opens and its icon appears in the Windows System Tray.
+10. Continue to [Configuration and Setup Guide](SETUP.md).
 
 ---
 
@@ -90,14 +88,13 @@ Get-Content .\SHA256SUMS.txt
 4. Click the three-dot menu and select **Uninstall**.
 5. Confirm removal when prompted.
 
-**NOTE:** The uninstaller preserves your saved configuration folder and game flags so upgrades keep your **Bearer Token**.
+**NOTE:** Uninstalling keeps `%APPDATA%\StarCitizenTelemetryBridge\` so future upgrades preserve your settings and encrypted secrets.
 
-6. Delete `%APPDATA%\StarCitizenTelemetryBridge\` in File Explorer if you want to erase local settings and tokens.
-7. Remove `GRPC_CLIENT_SERVER_ENABLED` under Windows User Environment Variables if you want to disable game telemetry.
+6. Delete `%APPDATA%\StarCitizenTelemetryBridge\` in File Explorer if you want to remove local settings, tokens, and your saved passphrase.
 
 ### Remove Home Assistant App
 
-1. Open Home Assistant and go to **Settings** > **Apps** > **Star Citizen 2 MQTT**.
+1. Open Home Assistant and select **Settings** > **Apps** > **Star Citizen 2 MQTT**.
 2. Click **Stop**.
 3. Click **Uninstall**.
 4. Open **Settings** > **Devices & services** > **MQTT** and delete **Star Citizen Active Ship** and **Star Citizen Pilot** if desired.

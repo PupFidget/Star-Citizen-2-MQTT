@@ -1,4 +1,4 @@
-"""Telemetry normalizer converting protobuf or dict frames into contract JSON."""
+"""Telemetry normalizer converting official sc.game.telemetry.v1 (sc-5.0.4) frames into contract JSON."""
 
 from __future__ import annotations
 
@@ -6,9 +6,13 @@ import math
 import re
 from typing import Any
 
+from . import PATCH_MODE
+from .contract_latch import ContractLatch
+
 _ENTITY_ID_SUFFIX_RE = re.compile(r"[_-]\d{6,}$")
 
-_ALTITUDE_SENTINEL = 3.4e38
+# Official sc-field-catalog fields.toml SPACE_ALT sentinel
+_ALTITUDE_SENTINEL = 1_000_000.0
 _EXTERNAL_TEMP_SENTINEL = -273.14
 
 _VEHICLE_TYPE_MAP = {
@@ -84,6 +88,36 @@ _CREW_ROLE_MAP = {
     1: "PILOT",
     2: "GUNNER",
     3: "CREW",
+}
+
+_OPERATOR_MODE_MAP = {
+    0: "UNSPECIFIED",
+    1: "INACTIVE",
+    2: "FLIGHT",
+    3: "COMBAT",
+    4: "TURRET",
+    5: "MISSILE",
+    6: "SCANNING",
+    7: "MINING",
+    8: "QUANTUM_NAVIGATION",
+    9: "REFUEL",
+    11: "SALVAGE",
+}
+
+_QUANTUM_STATE_MAP = {
+    0: "UNSPECIFIED",
+    1: "OFF",
+    2: "IDLE",
+    3: "ALIGNING",
+    4: "TRAVELING",
+    5: "COOLDOWN",
+}
+
+_GAME_STATE_MAP = {
+    0: "UNSPECIFIED",
+    1: "FRONT_END",
+    2: "LOADING",
+    3: "IN_GAME",
 }
 
 _ANNUNCIATOR_FIELDS = (
@@ -177,9 +211,7 @@ def _get_val(obj: Any, name: str, default: Any = None) -> Any:
 
 
 def _normalize_enum(value: Any, prefix: str, int_map: dict[int, str]) -> str:
-    if value is None:
-        return "UNSPECIFIED"
-    if isinstance(value, bool):
+    if value is None or isinstance(value, bool):
         return "UNSPECIFIED"
     if isinstance(value, int):
         return int_map.get(value, "UNSPECIFIED")
@@ -213,7 +245,7 @@ def _normalize_altitude(value: Any) -> float | None:
     if value is None:
         return None
     f = float(value)
-    if not math.isfinite(f) or f >= _ALTITUDE_SENTINEL:
+    if not math.isfinite(f) or abs(f) >= _ALTITUDE_SENTINEL:
         return None
     return f
 
@@ -254,30 +286,44 @@ def _normalize_axes(obj: Any) -> dict[str, dict[str, float]]:
     return axes
 
 
+def _normalize_location_name(obj: Any) -> dict[str, str] | None:
+    if obj is None:
+        return None
+    loc_id = str(_get_val(obj, "id", ""))
+    display = str(_get_val(obj, "display_name", ""))
+    if not loc_id and not display:
+        return None
+    return {"id": loc_id, "display_name": display}
+
+
 def strip_entity_id(name: str) -> str:
     """Strip trailing Star Citizen entity ID suffixes like '_1234567890123'."""
     return _ENTITY_ID_SUFFIX_RE.sub("", name)
 
 
 class TelemetryNormalizer:
-    """Normalizes TelemetryStreamResponse protobuf or dict frames into contract payloads."""
+    """Normalizes official sc.game.telemetry.v1 TelemetryStreamResponse frames into contract payloads."""
 
     def __init__(
         self,
         *,
         expose_uec_balance: bool = True,
+        expose_player_name: bool = False,
         strip_entity_ids: bool = True,
         gravity_deadband: float = 0.0005,
         include_raw: bool = False,
     ) -> None:
         self.expose_uec_balance = expose_uec_balance
+        self.expose_player_name = expose_player_name
         self.strip_entity_ids = strip_entity_ids
         self.gravity_deadband = float(gravity_deadband)
         self.include_raw = include_raw
         self._last_gravity: float | None = None
+        self._contract_latch = ContractLatch()
 
     def reset_state(self) -> None:
         self._last_gravity = None
+        self._contract_latch.clear()
 
     def _normalize_name(self, raw_value: str) -> tuple[str, str | None]:
         if self.strip_entity_ids:
@@ -296,17 +342,29 @@ class TelemetryNormalizer:
         frame: Any,
         *,
         source_mode: str,
-        patch_mode: str,
+        patch_mode: str = PATCH_MODE,
         frame_seq: int,
         game_spawned: bool = True,
     ) -> dict[str, Any]:
         """Convert a raw protobuf/dict frame into a contract-compliant TelemetryPayload."""
         changed_groups: list[str] = []
 
+        header_out: dict[str, Any] | None = None
+        if _has_field(frame, "header"):
+            hdr = _get_val(frame, "header")
+            header_out = {
+                "sequence": max(0, int(_get_val(hdr, "sequence", 0) or 0)),
+                "game_time_unix_ms": int(_get_val(hdr, "game_time_unix_ms", 0) or 0),
+            }
+
+        game_out: dict[str, Any] | None = None
+        if _has_field(frame, "game"):
+            game_out = self._normalize_game_frame(_get_val(frame, "game"))
+            changed_groups.append("game")
+
         vehicle_out: dict[str, Any] | None = None
         if _has_field(frame, "vehicle"):
-            vehicle_raw = _get_val(frame, "vehicle")
-            vehicle_out = self._normalize_vehicle_frame(vehicle_raw, patch_mode=patch_mode)
+            vehicle_out = self._normalize_vehicle_frame(_get_val(frame, "vehicle"))
             if vehicle_out["state"] is not None:
                 changed_groups.append("vehicle.state")
                 if (
@@ -335,6 +393,8 @@ class TelemetryNormalizer:
                 changed_groups.append("actor.state")
             if actor_out["environment"] is not None:
                 changed_groups.append("actor.environment")
+        else:
+            self._contract_latch.clear()
 
         ffb_out: dict[str, Any] | None = None
         if _has_field(frame, "force_feedback"):
@@ -352,10 +412,12 @@ class TelemetryNormalizer:
 
         return {
             "source_mode": source_mode,
-            "patch_mode": patch_mode,
+            "patch_mode": PATCH_MODE if patch_mode in ("", "unknown", "5.x", "5.0") else patch_mode,
             "frame_seq": int(frame_seq),
             "game_spawned": bool(game_spawned),
             "changed_groups": changed_groups,
+            "header": header_out,
+            "game": game_out,
             "vehicle": vehicle_out,
             "weapons": weapons_out,
             "events": events_out,
@@ -365,7 +427,79 @@ class TelemetryNormalizer:
             "raw": raw_out,
         }
 
-    def _normalize_vehicle_frame(self, vehicle: Any, *, patch_mode: str) -> dict[str, Any]:
+    def _normalize_game_frame(self, game: Any) -> dict[str, Any]:
+        debug_out: dict[str, Any] | None = None
+        if _has_field(game, "debug"):
+            dbg = _get_val(game, "debug")
+            vram_out = None
+            if _has_field(dbg, "vram"):
+                v = _get_val(dbg, "vram")
+                vram_out = {
+                    "used_mb": max(0, int(_get_val(v, "used_mb", 0) or 0)),
+                    "budget_mb": max(0, int(_get_val(v, "budget_mb", 0) or 0)),
+                }
+            net_out = None
+            if _has_field(dbg, "network"):
+                n = _get_val(dbg, "network")
+                net_out = {
+                    "ping_ms": _clean_float(_get_val(n, "ping_ms", 0.0)),
+                    "packet_loss_percent": _clean_float(_get_val(n, "packet_loss_percent", 0.0)),
+                    "bits_per_second_in": max(0, int(_get_val(n, "bits_per_second_in", 0) or 0)),
+                    "bits_per_second_out": max(0, int(_get_val(n, "bits_per_second_out", 0) or 0)),
+                }
+            srv_out = None
+            if _has_field(dbg, "server"):
+                s = _get_val(dbg, "server")
+                srv_out = {
+                    "fps": _clean_float(_get_val(s, "fps", 0.0)),
+                    "min_frame_time_ms": _clean_float(_get_val(s, "min_frame_time_ms", 0.0)),
+                    "max_frame_time_ms": _clean_float(_get_val(s, "max_frame_time_ms", 0.0)),
+                    "hitch_count": max(0, int(_get_val(s, "hitch_count", 0) or 0)),
+                }
+            debug_out = {
+                "fps": _clean_float(_get_val(dbg, "fps", 0.0)),
+                "frame_time_ms": _clean_float(_get_val(dbg, "frame_time_ms", 0.0)),
+                "main_thread_ms": _clean_float(_get_val(dbg, "main_thread_ms", 0.0)),
+                "render_thread_ms": _clean_float(_get_val(dbg, "render_thread_ms", 0.0)),
+                "gpu_ms": _clean_float(_get_val(dbg, "gpu_ms", 0.0)) if _has_field(dbg, "gpu_ms") else None,
+                "vram": vram_out,
+                "network": net_out,
+                "server": srv_out,
+                "universe_time_unix_ms": int(_get_val(dbg, "universe_time_unix_ms", 0) or 0),
+                "shard_id": str(_get_val(dbg, "shard_id", "")) if _has_field(dbg, "shard_id") else None,
+                "shard_name": str(_get_val(dbg, "shard_name", "")) if _has_field(dbg, "shard_name") else None,
+            }
+        return {
+            "state": _normalize_enum(_get_val(game, "state", 0), "GAME_STATE_", _GAME_STATE_MAP),
+            "menu_open": bool(_get_val(game, "menu_open", False)),
+            "game_mode": str(_get_val(game, "game_mode", "")),
+            "debug": debug_out,
+        }
+
+    def _normalize_quantum_travel(self, qt: Any) -> dict[str, Any]:
+        dest = None
+        if _has_field(qt, "destination"):
+            dest = _normalize_location_name(_get_val(qt, "destination"))
+        eta = _clean_float(_get_val(qt, "eta_seconds")) if _has_field(qt, "eta_seconds") else None
+        dist = (
+            _clean_float(_get_val(qt, "remaining_distance_m"))
+            if _has_field(qt, "remaining_distance_m")
+            else None
+        )
+        return {
+            "state": _normalize_enum(
+                _get_val(qt, "state", 0),
+                "QUANTUM_TRAVEL_STATE_",
+                _QUANTUM_STATE_MAP,
+            ),
+            "spool_ratio": _clamp_ratio(_get_val(qt, "spool_ratio", 0.0)),
+            "calibration_ratio": _clamp_ratio(_get_val(qt, "calibration_ratio", 0.0)),
+            "destination": dest,
+            "eta_seconds": eta,
+            "remaining_distance_m": dist,
+        }
+
+    def _normalize_vehicle_frame(self, vehicle: Any) -> dict[str, Any]:
         if not _has_field(vehicle, "state"):
             return {"state": None}
         vstate = _get_val(vehicle, "state")
@@ -413,12 +547,7 @@ class TelemetryNormalizer:
                 "faces": [_clamp_ratio(f) for f in faces_raw],
             }
 
-        health_out: float | None
-        if patch_mode == "5.x":
-            health_val = _get_val(vstate, "health", 0.0)
-            health_out = _clamp_ratio(health_val)
-        else:
-            health_out = None
+        health_out = _clamp_ratio(_get_val(vstate, "health")) if _has_field(vstate, "health") else None
 
         master_mode_out = None
         if _has_field(vstate, "master_mode"):
@@ -429,6 +558,10 @@ class TelemetryNormalizer:
                 ),
                 "spooled": bool(_get_val(mm, "spooled", False)),
             }
+
+        qt_out = None
+        if _has_field(vstate, "quantum_travel"):
+            qt_out = self._normalize_quantum_travel(_get_val(vstate, "quantum_travel"))
 
         return {
             "state": {
@@ -447,6 +580,7 @@ class TelemetryNormalizer:
                 "shields": shields_out,
                 "health": health_out,
                 "master_mode": master_mode_out,
+                "quantum_travel": qt_out,
             }
         }
 
@@ -509,10 +643,16 @@ class TelemetryNormalizer:
                 "critical": bool(_get_val(boost_raw, "critical", False)),
             }
 
+            q_fuel_out = (
+                _clamp_ratio(_get_val(inst, "quantum_fuel"))
+                if _has_field(inst, "quantum_fuel")
+                else None
+            )
+
             instruments_out = {
                 "speed": _clean_float(_get_val(inst, "speed", 0.0)),
                 "hydrogen_fuel": _clamp_ratio(_get_val(inst, "hydrogen_fuel", 0.0)),
-                "quantum_fuel": _clamp_ratio(_get_val(inst, "quantum_fuel", 0.0)),
+                "quantum_fuel": q_fuel_out,
                 "g_meter": g_meter_out,
                 "boost": boost_out,
                 "altitude": _normalize_altitude(_get_val(inst, "altitude", None)),
@@ -604,7 +744,49 @@ class TelemetryNormalizer:
         state_out = None
         if _has_field(actor, "state"):
             astate = _get_val(actor, "state")
-            uec_val = _get_val(astate, "uec_balance", 0)
+            uec_raw = _get_val(astate, "uec_balance", 0)
+            uec_int = int(uec_raw or 0)
+            # Per official fields.toml: 0 means unknown (proto3 zero sentinel).
+            uec_out = uec_int if (self.expose_uec_balance and uec_int != 0) else None
+
+            op_mode = (
+                _normalize_enum(
+                    _get_val(astate, "operator_mode", 0),
+                    "ACTOR_OPERATOR_MODE_",
+                    _OPERATOR_MODE_MAP,
+                )
+                if _has_field(astate, "operator_mode")
+                else None
+            )
+
+            loc_out = None
+            if _has_field(astate, "location"):
+                loc = _get_val(astate, "location")
+                hierarchy = []
+                for item in _get_val(loc, "hierarchy", []) or []:
+                    norm_loc = _normalize_location_name(item)
+                    if norm_loc is not None:
+                        hierarchy.append(norm_loc)
+                jurisdiction = (
+                    _normalize_location_name(_get_val(loc, "jurisdiction"))
+                    if _has_field(loc, "jurisdiction")
+                    else None
+                )
+                loc_out = {
+                    "hierarchy": hierarchy,
+                    "jurisdiction": jurisdiction,
+                    "armistice_zone": bool(_get_val(loc, "armistice_zone", False)),
+                }
+
+            contract_out = (
+                self._contract_latch.absorb(_get_val(astate, "tracked_contract"))
+                if _has_field(astate, "tracked_contract")
+                else self._contract_latch.absorb(None)
+            )
+
+            raw_player = str(_get_val(astate, "player_name", "") or "")
+            player_out = raw_player if (self.expose_player_name and raw_player) else None
+
             state_out = {
                 "locomotion": _normalize_enum(
                     _get_val(astate, "locomotion", 0),
@@ -615,8 +797,15 @@ class TelemetryNormalizer:
                     _get_val(astate, "crew_role", 0), "ACTOR_CREW_ROLE_", _CREW_ROLE_MAP
                 ),
                 "seat_name": str(_get_val(astate, "seat_name", "")),
-                "uec_balance": int(uec_val) if self.expose_uec_balance else None,
+                "uec_balance": uec_out,
+                "operator_mode": op_mode,
+                "location": loc_out,
+                "tracked_contract": contract_out,
+                "crime_stat": max(0, int(_get_val(astate, "crime_stat", 0) or 0)),
+                "player_name": player_out,
             }
+        else:
+            self._contract_latch.clear()
 
         env_out = None
         if _has_field(actor, "environment"):

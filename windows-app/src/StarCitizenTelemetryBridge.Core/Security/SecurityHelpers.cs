@@ -60,6 +60,30 @@ public static partial class SecurityHelpers
         var bytesB = Encoding.UTF8.GetBytes(b ?? string.Empty);
         return CryptographicOperations.FixedTimeEquals(bytesA, bytesB);
     }
+
+    public static (bool IsValid, string Trimmed, string? Error) ValidateTelemetryPassphrase(string? raw)
+    {
+        var trimmed = (raw ?? string.Empty).Trim();
+        if (trimmed.Length == 0)
+        {
+            return (false, string.Empty, "Enter the Game Telemetry Passphrase from Star Citizen.");
+        }
+
+        if (Encoding.UTF8.GetByteCount(trimmed) > 128)
+        {
+            return (false, trimmed, "Passphrase must be 128 bytes or fewer.");
+        }
+
+        foreach (var ch in trimmed)
+        {
+            if (ch < 0x20 || ch > 0x7E)
+            {
+                return (false, trimmed, "Passphrase must contain only printable ASCII characters.");
+            }
+        }
+
+        return (true, trimmed, null);
+    }
 }
 
 public static partial class PrivacyScrubber
@@ -87,10 +111,10 @@ public static partial class PrivacyScrubber
     [GeneratedRegex(@"(Bearer\s+)[^\s""',;]+", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex BearerRegex();
 
-    [GeneratedRegex(@"((?:ws_token|mqtt_password|password|token|sc_ws_token|sc_mqtt_password)\s*[:=]\s*[""']?)([^""'\s,}]+)([""']?)", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    [GeneratedRegex(@"((?:ws_token|mqtt_password|password|token|sc_ws_token|sc_mqtt_password|telemetry_passphrase|sc_telemetry_passphrase|passphrase)\s*[:=]\s*[""']?)([^""'\s,}]+)([""']?)", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex SecretFieldRegex();
 
-    [GeneratedRegex(@"(--(?:ws-token|mqtt-password)(?:\s+|=)[""']?)([^""'\s]+)([""']?)", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    [GeneratedRegex(@"(--(?:ws-token|mqtt-password|telemetry-passphrase)(?:\s+|=)[""']?)([^""'\s]+)([""']?)", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex CliSecretRegex();
 
     [GeneratedRegex(@"([?&](?:token|access_token)=)[^&\s""']+", RegexOptions.IgnoreCase | RegexOptions.Compiled)]

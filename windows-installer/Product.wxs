@@ -10,7 +10,7 @@
            Scope="perUser"
            Language="1033">
 
-    <SummaryInformation Description="Star Citizen 2 MQTT (SC2M) Windows 11 telemetry collector bridge for Home Assistant MQTT." />
+    <SummaryInformation Description="Star Citizen 2 MQTT (SC2M) Windows 11 telemetry collector bridge for Star Citizen 5.0 LIVE and Home Assistant MQTT." />
 
     <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />

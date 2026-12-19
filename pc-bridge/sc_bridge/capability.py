@@ -1,4 +1,4 @@
-"""LIVE 4.x vs 5.0 PTU capability detector."""
+"""Star Citizen 5.0 LIVE action capability tracker (official SDK sc-5.0.4)."""
 
 from __future__ import annotations
 
@@ -7,21 +7,8 @@ from typing import Any
 
 import grpc
 
+from . import PATCH_MODE, SDK_VERSION
 from .allowlist import ActionAllowlist
-
-
-def _has_field(obj: Any, field_name: str) -> bool:
-    if obj is None:
-        return False
-    if isinstance(obj, dict):
-        return obj.get(field_name) is not None
-    has_field_fn = getattr(obj, "HasField", None)
-    if callable(has_field_fn):
-        try:
-            return bool(has_field_fn(field_name))
-        except ValueError:
-            return getattr(obj, field_name, None) is not None
-    return getattr(obj, field_name, None) is not None
 
 
 def _get_attr_or_key(obj: Any, key: str, default: Any = None) -> Any:
@@ -34,27 +21,33 @@ def _get_attr_or_key(obj: Any, key: str, default: Any = None) -> Any:
 
 @dataclass
 class CapabilityState:
-    patch_mode: str = "unknown"
+    patch_mode: str = PATCH_MODE
+    sdk_version: str = SDK_VERSION
     actions_supported: bool = False
     triggerable_actions: list[dict[str, Any]] = field(default_factory=list)
     probe_completed: bool = False
     probe_error: str | None = None
+    auth_rejected: bool = False
+    rate_limited: bool = False
 
 
 class CapabilityDetector:
-    """Detects Star Citizen 4.x read-only vs 5.0 action-capable sessions."""
+    """Tracks triggerable actions reported by Star Citizen 5.0 LIVE GameTelemetryService."""
 
     def __init__(
         self,
         allowlist: ActionAllowlist | None = None,
-        initial_patch_mode: str = "unknown",
     ) -> None:
         self._allowlist = allowlist or ActionAllowlist()
-        self.state = CapabilityState(patch_mode=initial_patch_mode)
+        self.state = CapabilityState()
 
     @property
     def patch_mode(self) -> str:
         return self.state.patch_mode
+
+    @property
+    def sdk_version(self) -> str:
+        return self.state.sdk_version
 
     @property
     def actions_supported(self) -> bool:
@@ -70,9 +63,9 @@ class CapabilityDetector:
     def set_mock_capabilities(
         self,
         *,
-        patch_mode: str,
-        actions_supported: bool,
+        actions_supported: bool = True,
         raw_actions: list[dict[str, Any]] | None = None,
+        patch_mode: str = PATCH_MODE,
     ) -> CapabilityState:
         """Configure capabilities directly for mock or replay sources."""
         annotated: list[dict[str, Any]] = []
@@ -96,11 +89,14 @@ class CapabilityDetector:
                 )
 
         self.state = CapabilityState(
-            patch_mode=patch_mode,
+            patch_mode=PATCH_MODE if patch_mode in ("", "unknown", "5.x", "5.0") else str(patch_mode),
+            sdk_version=SDK_VERSION,
             actions_supported=actions_supported,
             triggerable_actions=annotated,
             probe_completed=True,
             probe_error=None,
+            auth_rejected=False,
+            rate_limited=False,
         )
         return self.state
 
@@ -109,11 +105,15 @@ class CapabilityDetector:
         stub: Any,
         request_factory: Any | None = None,
         timeout: float = 2.0,
+        metadata: tuple[tuple[str, str], ...] = (),
     ) -> CapabilityState:
         """Probe ListTriggerableActions on a synchronous gRPC stub."""
         req = request_factory() if callable(request_factory) else {}
         try:
-            response = stub.ListTriggerableActions(req, timeout=timeout)
+            if metadata:
+                response = stub.ListTriggerableActions(req, timeout=timeout, metadata=metadata)
+            else:
+                response = stub.ListTriggerableActions(req, timeout=timeout)
         except grpc.RpcError as exc:
             return self._handle_rpc_error(exc)
 
@@ -124,11 +124,15 @@ class CapabilityDetector:
         stub: Any,
         request_factory: Any | None = None,
         timeout: float = 2.0,
+        metadata: tuple[tuple[str, str], ...] = (),
     ) -> CapabilityState:
         """Probe ListTriggerableActions on an async grpc.aio stub."""
         req = request_factory() if callable(request_factory) else {}
         try:
-            response = await stub.ListTriggerableActions(req, timeout=timeout)
+            if metadata:
+                response = await stub.ListTriggerableActions(req, timeout=timeout, metadata=metadata)
+            else:
+                response = await stub.ListTriggerableActions(req, timeout=timeout)
         except grpc.RpcError as exc:
             return self._handle_rpc_error(exc)
 
@@ -136,21 +140,17 @@ class CapabilityDetector:
 
     def _handle_rpc_error(self, exc: grpc.RpcError) -> CapabilityState:
         code = exc.code() if hasattr(exc, "code") else None
-        if code == grpc.StatusCode.UNIMPLEMENTED:
-            self.state = CapabilityState(
-                patch_mode="4.x",
-                actions_supported=False,
-                triggerable_actions=[],
-                probe_completed=True,
-                probe_error=None,
-            )
-            return self.state
-
         details = exc.details() if hasattr(exc, "details") else str(exc)
-        self.state.actions_supported = False
-        self.state.triggerable_actions = []
-        self.state.probe_completed = True
-        self.state.probe_error = f"{code}: {details}"
+        self.state = CapabilityState(
+            patch_mode=PATCH_MODE,
+            sdk_version=SDK_VERSION,
+            actions_supported=False,
+            triggerable_actions=[],
+            probe_completed=True,
+            probe_error=f"{code}: {details}",
+            auth_rejected=(code == grpc.StatusCode.UNAUTHENTICATED),
+            rate_limited=(code == grpc.StatusCode.RESOURCE_EXHAUSTED),
+        )
         return self.state
 
     def _apply_list_response(self, response: Any) -> CapabilityState:
@@ -164,38 +164,13 @@ class CapabilityDetector:
             for item in raw_actions
         ]
         self.state = CapabilityState(
-            patch_mode="5.x",
-            actions_supported=True,
+            patch_mode=PATCH_MODE,
+            sdk_version=SDK_VERSION,
+            actions_supported=len(annotated) > 0,
             triggerable_actions=annotated,
             probe_completed=True,
             probe_error=None,
+            auth_rejected=False,
+            rate_limited=False,
         )
         return self.state
-
-    def observe_telemetry(self, frame: Any) -> bool:
-        """Secondary fallback: upgrade patch_mode to '5.x' if 5.0-only VehicleState fields appear.
-
-        Returns True if patch_mode changed.
-        """
-        if self.state.patch_mode == "5.x":
-            return False
-
-        if not _has_field(frame, "vehicle"):
-            return False
-
-        vehicle = _get_attr_or_key(frame, "vehicle")
-        if not _has_field(vehicle, "state"):
-            return False
-
-        vstate = _get_attr_or_key(vehicle, "state")
-        has_shields = _has_field(vstate, "shields")
-        has_master_mode = _has_field(vstate, "master_mode")
-        health_val = _get_attr_or_key(vstate, "health", 0.0)
-        has_positive_health = isinstance(health_val, (int, float)) and float(health_val) > 0.0
-
-        if has_shields or has_master_mode or has_positive_health:
-            self.state.patch_mode = "5.x"
-            # Do NOT flip actions_supported to True unless ListTriggerableActions succeeded.
-            return True
-
-        return False

@@ -1,41 +1,38 @@
 # Star Citizen 2 MQTT (SC2M) — PC Bridge CLI & Developer Setup
 
-**NOTE:** Standard Windows 11 users should install the pre-built **Star Citizen 2 MQTT** `.msi` app, which bundles Python and the Fluent configuration GUI. See [Installation Guide](INSTALL.md).
+**NOTE:** Standard Windows 11 users should install the pre-built **Star Citizen 2 MQTT** `.msi` app, which bundles .NET 9 and the worker executable. See [Installation Guide](INSTALL.md).
 
 Use this guide to run `pc-bridge` from Python source on Windows 11 for development, CLI automation, record/replay testing, or standalone direct-to-MQTT mode.
 
-**WARNING:** Never commit or hardcode real LAN IP addresses, **Bearer Token** values, or **MQTT Broker** passwords. Examples below use `<HA_HOST>`, `<BEARER_TOKEN>`, and `<MQTT_BROKER_HOST>`.
+**WARNING:** Never commit or hardcode real LAN IP addresses, **Bearer Token** values, **Game Telemetry Passphrase** values, or **MQTT Broker** passwords.
 
 ---
 
 ## 1. Prerequisites
 
 - **OS:** Windows 11 (x64)
-- **Python:** Python 3.12+ installed with the Windows `py` launcher (`py -3.12 --version`)
-- **Star Citizen:** LIVE (`4.x`) or PTU (`5.0`) installed via the RSI Launcher
-- **Home Assistant App:** **Star Citizen 2 MQTT** installed and running on Home Assistant OS (see [Installation Guide](INSTALL.md)) with `ws_token` configured
+- **Python:** Python 3.12+ with the Windows `py` launcher (`py -3.12 --version`)
+- **Star Citizen:** **5.0 LIVE** installed via the RSI Launcher
+- **Home Assistant App:** **Star Citizen 2 MQTT** running on Home Assistant OS with `ws_token` configured
 
 ---
 
-## 2. Enable Star Citizen Local Telemetry
+## 2. Enable Star Citizen 5.0 LIVE Telemetry
 
-Star Citizen's local gRPC server listens on `127.0.0.1:2942` only while you are spawned in the game.
+Star Citizen's local gRPC server listens on `127.0.0.1:2942` using the official `sc.game.telemetry.v1` schema (`sc-5.0.4`).
 
-### Option A: LIVE `4.x` (Read-Only Telemetry)
+1. Open **Options** > **Comms, FOIP, VR & Head Tracking** in Star Citizen.
+2. Set **Game Telemetry** to **Yes**.
+3. *(Optional)* Set **Game Telemetry Actions** to **Yes** for the `26` allowlisted controls.
+4. *(Optional)* Set **Game Telemetry Debug Info** to **Yes** for FPS, frame time, VRAM, ping, and server metrics.
+5. Copy the **Game Telemetry Passphrase**.
 
-Set the `GRPC_CLIENT_SERVER_ENABLED` user environment variable, then **quit and restart both RSI Launcher and Star Citizen**:
-
-```powershell
-setx GRPC_CLIENT_SERVER_ENABLED true
-```
-
-### Option B: `5.0` PTU (Telemetry + Safe Action Triggering)
-
-Create or edit `USER.cfg` inside your game channel folder (for example `<STAR_CITIZEN_INSTALL_DIR>\PTU\USER.cfg`):
+Optionally, set these keys in `<STAR_CITIZEN_INSTALL_DIR>\LIVE\USER.cfg`:
 
 ```ini
 server.game.telemetry.enabled = 1
 server.game.telemetry.trigger.actions.enabled = 1
+server.game.telemetry.debug.displayinfo = 1
 ```
 
 ---
@@ -56,71 +53,65 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 pip install -e .
 
-# 3. Generate protobuf/gRPC stubs from proto/sc_telemetry_v1.proto
+# 3. Generate protobuf/gRPC stubs from proto/sc/game/telemetry/v1/{types,api}.proto
 .\scripts\generate_proto.ps1
 ```
 
-**NOTE:** `generate_proto.ps1` invokes `.venv\Scripts\python.exe` automatically when present, avoiding conflicts with global `py -3.12`.
+**NOTE:** `generate_proto.ps1` uses `.venv\Scripts\python.exe` automatically when present.
 
 ---
 
-## 4. Generate a Bearer Token and Configure Options
+## 4. Configure Environment Variables and Flags
 
-You can click **Generate** in the Windows GUI (**Server & gRPC**) or generate a cryptographically random 256-bit URL-safe **Bearer Token** in PowerShell, then paste the exact value into `ws_token` in **Star Citizen 2 MQTT**:
-
-```powershell
-$bytes = [byte[]]::new(32)
-[System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
-$token = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
-$token
-```
-
-Configure `pc-bridge` via environment variables or CLI flags:
+Pass the **Game Telemetry Passphrase** via the `SC_TELEMETRY_PASSPHRASE` environment variable (preferred over command-line flags).
 
 | Environment Variable | CLI Flag | Default | Description |
 | --- | --- | --- | --- |
 | `SC_WS_URL` | `--ws-url` | `ws://127.0.0.1:8765/ws` | HA App WebSocket URL (`ws://` or `wss://<HA_HOST>:8765/ws`) |
-| `SC_WS_TOKEN` | `--ws-token` | `""` | Shared **Bearer Token** matching the HA App `ws_token` option |
-| `SC_WS_CA_CERT` | `--ws-ca-cert` | `None` | Optional PEM CA certificate path for `wss://` TLS verification |
+| `SC_WS_TOKEN` | `--ws-token` | `""` | Shared **Bearer Token** matching `ws_token` |
+| `SC_WS_CA_CERT` | `--ws-ca-cert` | `None` | Optional PEM CA certificate path for `wss://` |
+| `SC_TELEMETRY_PASSPHRASE` | `--telemetry-passphrase` | `""` | Star Citizen **Game Telemetry Passphrase** (local only; never sent to HA) |
 | `SC_TRANSPORT` | `--transport` | `ws` | Output transport mode: `ws`, `mqtt`, or `both` |
 | `SC_GRPC_TARGET` | `--grpc-target` | `127.0.0.1:2942` | Local Star Citizen gRPC endpoint |
-| `SC_MAX_HZ` | `--max-hz` | `5.0` | Max publish rate (Hz) for high-frequency numeric telemetry |
-| `SC_EXPOSE_UEC` | `--expose-uec` / `--no-expose-uec` | `true` | Expose `actor.state.uec_balance` to Home Assistant |
+| `SC_MAX_HZ` | `--max-hz` | `5.0` | Max publish rate (Hz) for numeric telemetry groups |
+| `SC_EXPOSE_UEC` | `--expose-uec` / `--no-expose-uec` | `true` | Expose `actor.state.uec_balance` (when non-zero) |
+| `SC_EXPOSE_PLAYER_NAME` | `--expose-player-name` | `false` | Expose `actor.state.player_name` (disabled by default) |
 | `SC_STRIP_ENTITY_IDS` | `--strip-entity-ids` / `--no-strip-entity-ids` | `true` | Strip numeric entity ID suffixes from ship and weapon names |
-| `SC_DISABLED_SENSORS` | `--disabled-sensors` | `""` | Comma-separated sensor IDs to hide from HA Discovery |
-| `SC_DISABLED_CONTROLS` | `--disabled-controls` | `""` | Comma-separated 5.0 control IDs to disable |
-| `SC_SCRUB_LAN_IPS` | `--scrub-lan-ips` / `--no-scrub-lan-ips` | `false` | Mask private RFC 1918 and LAN IPs as `<LAN_IP_1>` in live logs |
-| — | `--ipc-stdio` | `false` | Run managed stdin/stdout JSON-lines IPC mode (used by the Windows GUI) |
+| `SC_DISABLED_SENSORS` | `--disabled-sensors` | `""` | Comma-separated sensor IDs to exclude |
+| `SC_DISABLED_CONTROLS` | `--disabled-controls` | `""` | Comma-separated control IDs to exclude |
+| `SC_SCRUB_LAN_IPS` | `--scrub-lan-ips` / `--no-scrub-lan-ips` | `false` | Mask private LAN IPs as `<LAN_IP_1>` in live logs |
+| — | `--ipc-stdio` | `false` | Managed stdin/stdout JSON-lines IPC mode (used by the Windows GUI) |
 
 ---
 
 ## 5. Run the Bridge
 
-### Using the PowerShell Launcher (`Start-PCBridge.ps1`)
+### Live Star Citizen 5.0 LIVE Connection
 
 ```powershell
-# Live Star Citizen -> Home Assistant App over TLS WebSocket (or ws:// on trusted LAN)
+$env:SC_TELEMETRY_PASSPHRASE = "<YOUR_GAME_TELEMETRY_PASSPHRASE>"
 .\scripts\Start-PCBridge.ps1 `
   -WsUrl "wss://<HA_HOST>:8765/ws" `
   -WsToken "<BEARER_TOKEN>"
 ```
 
-### Mock Mode (Test Without Launching Star Citizen)
+### Mock Mode (Offline Testing)
 
 ```powershell
 .\scripts\Start-PCBridge.ps1 `
   -Mock `
-  -MockScenario "5x_cycle" `
+  -MockScenario "flight_cycle" `
   -WsUrl "ws://<HA_HOST>:8765/ws" `
   -WsToken "<BEARER_TOKEN>"
 ```
 
-Available mock scenarios: `5x_cycle`, `4x_cycle`, `on_foot`, `vitals_alert`, `high_rate`.
+Available mock scenarios: `flight_cycle`, `on_foot`, `vitals_alert`, `high_rate`.
 
 ### Record and Replay Telemetry Sessions
 
 ```powershell
 # Record a live session with PII redaction enabled
+$env:SC_TELEMETRY_PASSPHRASE = "<YOUR_GAME_TELEMETRY_PASSPHRASE>"
 python -m sc_bridge.cli `
   --ws-url "wss://<HA_HOST>:8765/ws" `
   --ws-token "<BEARER_TOKEN>" `
@@ -138,6 +129,7 @@ python -m sc_bridge.cli `
 ### Standalone Direct-to-MQTT Mode (`--transport mqtt|both`)
 
 ```powershell
+$env:SC_TELEMETRY_PASSPHRASE = "<YOUR_GAME_TELEMETRY_PASSPHRASE>"
 python -m sc_bridge.cli `
   --transport mqtt `
   --mqtt-host "<MQTT_BROKER_HOST>" `
@@ -148,9 +140,11 @@ python -m sc_bridge.cli `
 
 ---
 
-## 6. Reconnect and Safety Behavior
+## 6. Auth, Reconnect, and Safety Behavior
 
-- **Automatic Reconnect:** If Star Citizen closes or restarts, `pc-bridge` reconnects to `127.0.0.1:2942` with exponential backoff (`1s` to `30s` plus jitter).
-- **Menu / Loading Spawn Guard:** After `15s` with zero frames on an open gRPC stream, `pc-bridge` emits `game_spawned: false` so ship and pilot entities show `unavailable`.
-- **Automatic Log Sanitization:** CLI and IPC logs automatically redact **Bearer Token** values, **MQTT Broker** passwords, Windows usernames, local profile paths, and public IPs (`<PUBLIC_IP_REDACTED>`), while preserving `127.0.0.1:2942`.
-- **5.0 Safety Allowlist:** Only the 23 allowlisted actions in [actions_allowlist.json](../shared/contract/actions_allowlist.json) are permitted. Destructive commands (`self_destruct`, `eject`, and weapon fire) are permanently blocked (`REJECTED_BLOCKED` / `REJECTED_NOT_ALLOWLISTED`).
+- **`UNAUTHENTICATED` Handling:** Pauses blind reconnect loops until a new passphrase is provided, avoiding rate limits after clicking **Regenerate** in Star Citizen.
+- **`RESOURCE_EXHAUSTED` Handling:** Waits before retrying when Star Citizen rate-limits authentication attempts.
+- **Automatic Reconnect:** Reconnects on `UNAVAILABLE` with jittered exponential backoff (`1s` to `30s`, `±20%`).
+- **Contract Latch:** Caches `ContractDetails` per `ActorContract.revision` and resets on reconnect or absent actor frames.
+- **Automatic Log Sanitization:** Scrubs **Bearer Token** values, **MQTT Broker** passwords, **Game Telemetry Passphrase** values, Windows usernames, local paths, and public IPs (`<PUBLIC_IP_REDACTED>`).
+- **Action Safety Allowlist:** Only the `26` allowlisted actions in [actions_allowlist.json](../shared/contract/actions_allowlist.json) are permitted. Destructive and combat commands (`self_destruct`, `eject`, `attack`, `fire_weapon`) are blocked.

@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:sys="clr-namespace:System;assembly=System.Runtime"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="5.0 Controls"
+    Title="Controls"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <ScrollViewer
         Padding="24,16"
@@ -17,7 +17,7 @@
                 Margin="0,0,0,4"
                 FontTypography="Title"
                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                Text="5.0 Ship &amp; Pilot Controls" />
+                Text="Ship &amp; Pilot Controls" />
             <ui:TextBlock
                 Margin="0,0,0,14"
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -25,11 +25,11 @@
                 TextWrapping="Wrap" />
 
             <ui:InfoBar
-                Title="5.0 PTU Only"
+                Title="Deliberate Player Input Required"
                 Margin="0,0,0,10"
                 IsClosable="False"
                 IsOpen="True"
-                Message="During LIVE 4.x sessions, all 23 command entities automatically stay Unavailable in Home Assistant because LIVE 4.x is read-only."
+                Message="Enable Game Telemetry Actions in Star Citizen (Options &#x2192; Comms, FOIP, VR &amp; Head Tracking) to activate controls. Per Cloud Imperium Games Developer Terms Section 4, actions must only be triggered by deliberate player input (manual taps or physical controls) and not by unattended automations."
                 Severity="Informational" />
 
             <ui:InfoBar
@@ -49,7 +49,7 @@
                     Grid.Column="0"
                     Margin="0,0,12,0"
                     Icon="{ui:SymbolIcon Search24}"
-                    PlaceholderText="Search 23 safe controls by name or action ID (e.g. lights, gear, quantum)..."
+                    PlaceholderText="Search 26 safe controls by name or action ID (e.g. lights, gear, door)..."
                     Text="{Binding ControlSearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <ui:TextBlock
                     Grid.Column="1"
@@ -63,7 +63,7 @@
                 <ui:Button
                     Margin="0,0,8,0"
                     Command="{Binding SetAllControlsCommand}"
-                    Content="Enable All (23)"
+                    Content="Enable All (26)"
                     Icon="{ui:SymbolIcon CheckmarkCircle24}">
                     <ui:Button.CommandParameter>
                         <sys:Boolean>True</sys:Boolean>
@@ -73,7 +73,7 @@
                     Command="{Binding SetAllControlsCommand}"
                     Content="Disable All (Read-Only)"
                     Icon="{ui:SymbolIcon DismissCircle24}"
-                    ToolTip="Disable all Home Assistant control entities even on 5.0 PTU.">
+                    ToolTip="Disable all Home Assistant control entities.">
                     <ui:Button.CommandParameter>
                         <sys:Boolean>False</sys:Boolean>
                     </ui:Button.CommandParameter>

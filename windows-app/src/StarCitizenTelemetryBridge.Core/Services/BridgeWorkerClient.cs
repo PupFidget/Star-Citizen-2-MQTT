@@ -23,7 +23,10 @@ public sealed record WorkerStatusEvent(
     bool MqttConnected,
     double FrameRateHz,
     bool WsTlsWarning,
-    string? Error);
+    string? Error,
+    string ConnectionState = "disconnected",
+    string SdkVersion = "sc-5.0.4",
+    string? AuthError = null);
 
 public sealed record WorkerLogEvent(
     string Level,
@@ -116,7 +119,7 @@ public sealed class BridgeWorkerClient : IAsyncDisposable
     public async Task StartAsync(AppSettings settings, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        _activeSecrets = [settings.WsToken, settings.MqttPassword];
+        _activeSecrets = [settings.WsToken, settings.MqttPassword, settings.TelemetryPassphrase];
         _scrubLanIps = settings.ScrubLanIpsInLogs;
 
         if (!IsRunning)
@@ -167,7 +170,7 @@ public sealed class BridgeWorkerClient : IAsyncDisposable
     public async Task UpdateConfigAsync(AppSettings settings, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        _activeSecrets = [settings.WsToken, settings.MqttPassword];
+        _activeSecrets = [settings.WsToken, settings.MqttPassword, settings.TelemetryPassphrase];
         _scrubLanIps = settings.ScrubLanIpsInLogs;
         if (!IsRunning)
         {
@@ -248,6 +251,7 @@ public sealed class BridgeWorkerClient : IAsyncDisposable
             ["ws_ca_cert"] = string.IsNullOrWhiteSpace(s.WsCaCertPath) ? null : s.WsCaCertPath,
             ["max_hz"] = s.MaxHz,
             ["expose_uec_balance"] = s.ExposeUecBalance,
+            ["expose_player_name"] = s.ExposePlayerName,
             ["strip_entity_ids"] = s.StripEntityIds,
             ["gravity_deadband"] = s.GravityDeadband,
             ["mqtt_host"] = s.MqttHost,
@@ -256,6 +260,7 @@ public sealed class BridgeWorkerClient : IAsyncDisposable
             ["mqtt_password"] = s.MqttPassword,
             ["mqtt_ssl"] = s.MqttSsl,
             ["grpc_target"] = s.GrpcTarget,
+            ["telemetry_passphrase"] = s.TelemetryPassphrase,
             ["spawn_timeout_seconds"] = s.SpawnTimeoutSeconds,
             ["record_path"] = string.IsNullOrWhiteSpace(s.RecordPath) ? null : s.RecordPath,
             ["replay_path"] = string.IsNullOrWhiteSpace(s.ReplayPath) ? null : s.ReplayPath,
@@ -385,6 +390,15 @@ public sealed class BridgeWorkerClient : IAsyncDisposable
                     WsTlsWarning: root.TryGetProperty("ws_tls_warning", out var p10) && p10.GetBoolean(),
                     Error: root.TryGetProperty("error", out var p11) && p11.ValueKind == JsonValueKind.String
                         ? ScrubWorkerText(p11.GetString())
+                        : null,
+                    ConnectionState: root.TryGetProperty("connection_state", out var p12) && p12.ValueKind == JsonValueKind.String
+                        ? (p12.GetString() ?? "disconnected")
+                        : "disconnected",
+                    SdkVersion: root.TryGetProperty("sdk_version", out var p13) && p13.ValueKind == JsonValueKind.String
+                        ? (p13.GetString() ?? "sc-5.0.4")
+                        : "sc-5.0.4",
+                    AuthError: root.TryGetProperty("auth_error", out var p14) && p14.ValueKind == JsonValueKind.String
+                        ? ScrubWorkerText(p14.GetString())
                         : null);
                 StatusReceived?.Invoke(status);
             }

@@ -21,7 +21,7 @@ from .ws_server import TelemetryWsServer
 logger = logging.getLogger(__name__)
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
-VALID_MOCK_SCENARIOS = ("5x_cycle", "4x_cycle", "on_foot")
+VALID_MOCK_SCENARIOS = ("flight_cycle", "5x_cycle", "on_foot")
 
 
 def _utc_now_iso() -> str:
@@ -43,6 +43,8 @@ def _build_ship_summary(telemetry: dict[str, Any] | None, game_spawned: bool) ->
     doors = state.get("doors") if isinstance(state.get("doors"), dict) else {}
     shields = state.get("shields") if isinstance(state.get("shields"), dict) else None
     mm = state.get("master_mode") if isinstance(state.get("master_mode"), dict) else None
+    qt = state.get("quantum_travel") if isinstance(state.get("quantum_travel"), dict) else None
+    qt_dest = qt.get("destination") if qt and isinstance(qt.get("destination"), dict) else None
     return {
         "name": state.get("name"),
         "class_name": state.get("class_name"),
@@ -60,6 +62,8 @@ def _build_ship_summary(telemetry: dict[str, Any] | None, game_spawned: bool) ->
         "quantum_fuel": instr.get("quantum_fuel"),
         "shields_level": shields.get("level") if shields else None,
         "health": state.get("health"),
+        "qt_state": qt.get("state") if qt else None,
+        "qt_destination": (qt_dest.get("display_name") or qt_dest.get("id")) if qt_dest else None,
     }
 
 
@@ -73,10 +77,15 @@ def _build_pilot_summary(telemetry: dict[str, Any] | None, game_spawned: bool) -
     state = actor.get("state") if isinstance(actor.get("state"), dict) else {}
     env = actor.get("environment") if isinstance(actor.get("environment"), dict) else {}
     body_temp = vitals.get("body_temperature") if isinstance(vitals.get("body_temperature"), dict) else {}
+    location = state.get("location") if isinstance(state.get("location"), dict) else {}
+    hierarchy = location.get("hierarchy") if isinstance(location.get("hierarchy"), list) else []
+    leaf = hierarchy[-1] if hierarchy and isinstance(hierarchy[-1], dict) else {}
     return {
         "locomotion": state.get("locomotion"),
         "crew_role": state.get("crew_role"),
         "seat_name": state.get("seat_name"),
+        "location_zone": leaf.get("display_name") or leaf.get("id"),
+        "crime_stat": state.get("crime_stat"),
         "health_pct": _gauge_pct(vitals.get("health")),
         "oxygen_pct": _gauge_pct(vitals.get("oxygen")),
         "hunger_pct": _gauge_pct(vitals.get("hunger")),
@@ -107,7 +116,7 @@ class IngressServer:
         self._ws_server = ws_server
         self._mock = mock_simulator
         self._bridge_mock_requested = False
-        self._mock_scenario = "5x_cycle"
+        self._mock_scenario = "flight_cycle"
         self._ui_clients: set[web.WebSocketResponse] = set()
         self._history: deque[dict[str, Any]] = deque(maxlen=max(1, history_size))
         self._ui_dirty = False
@@ -172,6 +181,8 @@ class IngressServer:
             "local_mock_running": self._mock.is_running,
             "mock_scenario": self._mock_scenario,
             "patch_mode": self._mqtt.patch_mode,
+            "connection_state": self._mqtt.connection_state,
+            "sdk_version": self._mqtt.sdk_version,
             "source_mode": self._mqtt.source_mode,
             "game_connected": self._mqtt.game_connected,
             "game_spawned": spawned,
@@ -269,15 +280,8 @@ class IngressServer:
 
     def _apply_local_mock_scenario(self, scenario: str) -> None:
         self._mock_scenario = scenario
-        if scenario == "4x_cycle":
-            self._mock._patch_mode = "4.x"
-            self._mock._seated = True
-        elif scenario == "on_foot":
-            self._mock._patch_mode = "5.x"
-            self._mock._seated = False
-        else:
-            self._mock._patch_mode = "5.x"
-            self._mock._seated = True
+        self._mock._patch_mode = "5.0"
+        self._mock._seated = scenario != "on_foot"
 
     async def _handle_index(self, request: web.Request) -> web.Response:
         index_path = STATIC_DIR / "index.html"

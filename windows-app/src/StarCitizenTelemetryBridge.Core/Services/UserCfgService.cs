@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -9,12 +10,14 @@ public sealed record UserCfgStatus(
     bool TelemetryEnabled,
     bool TriggerActionsEnabled,
     string FilePath,
-    string? Error = null);
+    string? Error = null,
+    bool DebugDisplayInfoEnabled = false);
 
 public static partial class UserCfgService
 {
     public const string TelemetryKey = "server.game.telemetry.enabled";
     public const string TriggerActionsKey = "server.game.telemetry.trigger.actions.enabled";
+    public const string DebugDisplayInfoKey = "server.game.telemetry.debug.displayinfo";
     private static readonly string[] Channels = ["LIVE", "PTU", "EPTU", "TECH-PREVIEW"];
 
     [GeneratedRegex(@"^\s*([A-Za-z0-9_.-]+)\s*=\s*(.+?)\s*(?:#.*)?$", RegexOptions.Compiled)]
@@ -96,6 +99,7 @@ public static partial class UserCfgService
 
         var telemetryEnabled = false;
         var actionsEnabled = false;
+        var debugDisplayInfoEnabled = false;
         foreach (var line in File.ReadAllLines(cfgPath))
         {
             var match = CfgLineRegex().Match(line);
@@ -114,15 +118,20 @@ public static partial class UserCfgService
             {
                 actionsEnabled = val is "1" or "true";
             }
+            else if (string.Equals(key, DebugDisplayInfoKey, StringComparison.OrdinalIgnoreCase))
+            {
+                debugDisplayInfoEnabled = val is "1" or "true";
+            }
         }
 
-        return new UserCfgStatus(true, true, telemetryEnabled, actionsEnabled, cfgPath);
+        return new UserCfgStatus(true, true, telemetryEnabled, actionsEnabled, cfgPath, DebugDisplayInfoEnabled: debugDisplayInfoEnabled);
     }
 
     public static UserCfgStatus ApplyTelemetrySettings(
         string channelDir,
         bool telemetryEnabled,
-        bool triggerActionsEnabled)
+        bool triggerActionsEnabled,
+        bool debugDisplayInfoEnabled = false)
     {
         if (string.IsNullOrWhiteSpace(channelDir))
         {
@@ -161,8 +170,10 @@ public static partial class UserCfgService
 
         var telemetryValue = telemetryEnabled ? "1" : "0";
         var actionsValue = triggerActionsEnabled ? "1" : "0";
+        var debugValue = debugDisplayInfoEnabled ? "1" : "0";
         var sawTelemetry = false;
         var sawActions = false;
+        var sawDebug = false;
 
         for (var i = 0; i < lines.Count; i++)
         {
@@ -183,6 +194,11 @@ public static partial class UserCfgService
                 lines[i] = $"{TriggerActionsKey} = {actionsValue}";
                 sawActions = true;
             }
+            else if (string.Equals(key, DebugDisplayInfoKey, StringComparison.OrdinalIgnoreCase))
+            {
+                lines[i] = $"{DebugDisplayInfoKey} = {debugValue}";
+                sawDebug = true;
+            }
         }
 
         if (!sawTelemetry)
@@ -193,12 +209,41 @@ public static partial class UserCfgService
         {
             lines.Add($"{TriggerActionsKey} = {actionsValue}");
         }
+        if (!sawDebug)
+        {
+            lines.Add($"{DebugDisplayInfoKey} = {debugValue}");
+        }
 
         var tempPath = Path.Combine(fullDir, $"USER.cfg.{Guid.NewGuid():N}.tmp");
         File.WriteAllLines(tempPath, lines, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
         File.Move(tempPath, cfgPath, overwrite: true);
 
         return ReadStatus(fullDir);
+    }
+
+    public static IReadOnlyList<string> GetRunningStarCitizenProcesses()
+    {
+        var running = new List<string>();
+        foreach (var procName in new[] { "StarCitizen", "RSI Launcher" })
+        {
+            try
+            {
+                var procs = Process.GetProcessesByName(procName);
+                if (procs.Length > 0)
+                {
+                    running.Add($"{procName}.exe");
+                }
+                foreach (var p in procs)
+                {
+                    p.Dispose();
+                }
+            }
+            catch
+            {
+                // Ignore transient process inspection errors
+            }
+        }
+        return running;
     }
 
     private static string ResolveSafeUserCfgPath(string fullDir, string fileName)

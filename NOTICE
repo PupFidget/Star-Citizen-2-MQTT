@@ -1,0 +1,33 @@
+Star Citizen 2 MQTT (SC2M)
+Copyright (c) 2026 Star Citizen Telemetry Bridge Contributors
+
+This project's own source code, scripts, documentation, and custom SC2M vector
+icons are licensed under the MIT License (see LICENSE).
+
+This repository includes unmodified Protocol Buffers schema files copied from
+the official Star Citizen SDK (https://github.com/cig-oss/starcitizen-sdk,
+tag sc-5.0.4, commit 6142464dc436238ea2b69ba714de5605272742ea):
+
+- proto/sc/game/telemetry/v1/api.proto
+- proto/sc/game/telemetry/v1/types.proto
+- proto/SDK_VERSION.md
+
+Those files and the generated protobuf/gRPC bindings derived from them in
+pc-bridge/sc_bridge/proto_gen/ are governed by the Star Citizen Developer Terms
+and Licence:
+
+  LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt
+
+Upstream notice from Cloud Imperium Games:
+
+  Star Citizen SDK
+  Copyright Cloud Imperium Games
+
+  This product includes software developed by Cloud Imperium Games.
+  The Star Citizen Developer Terms and Licence in LICENSE covers this product.
+  Files under /assets are not covered by that licence.
+
+No files from the upstream /assets directory are included in this repository.
+
+This project is unofficial and independent. It is neither endorsed nor supported
+by Roberts Space Industries or Cloud Imperium Games.

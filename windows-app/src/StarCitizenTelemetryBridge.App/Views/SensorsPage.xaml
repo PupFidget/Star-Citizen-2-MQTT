@@ -32,7 +32,7 @@
                     Grid.Column="0"
                     Margin="0,0,12,0"
                     Icon="{ui:SymbolIcon Search24}"
-                    PlaceholderText="Search 102 sensors by name or entity ID (e.g. fuel, heart_rate, ifcs)..."
+                    PlaceholderText="Search 132 sensors by name or entity ID (e.g. fuel, heart_rate, ifcs)..."
                     Text="{Binding SensorSearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     ToolTip="Filter sensors across all categories." />
                 <ui:TextBlock
@@ -48,9 +48,9 @@
                     Margin="0,0,8,8"
                     Command="{Binding ApplySensorPresetCommand}"
                     CommandParameter="All"
-                    Content="Enable All (102)"
+                    Content="Enable All (132)"
                     Icon="{ui:SymbolIcon CheckmarkCircle24}"
-                    ToolTip="Enable all 102 ship, pilot, and diagnostic sensors." />
+                    ToolTip="Enable all 132 ship, pilot, and diagnostic sensors." />
                 <ui:Button
                     Margin="0,0,8,8"
                     Command="{Binding ApplySensorPresetCommand}"

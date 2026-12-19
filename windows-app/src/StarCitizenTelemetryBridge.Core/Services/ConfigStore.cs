@@ -49,6 +49,7 @@ public sealed class ConfigStore
 
         settings.WsToken = TryUnprotect(settings.WsTokenProtected);
         settings.MqttPassword = TryUnprotect(settings.MqttPasswordProtected);
+        settings.TelemetryPassphrase = TryUnprotect(settings.TelemetryPassphraseProtected);
         return settings;
     }
 
@@ -72,6 +73,7 @@ public sealed class ConfigStore
         var toPersist = settings.Clone();
         toPersist.WsTokenProtected = DpapiSecretProtector.Protect(settings.WsToken);
         toPersist.MqttPasswordProtected = DpapiSecretProtector.Protect(settings.MqttPassword);
+        toPersist.TelemetryPassphraseProtected = DpapiSecretProtector.Protect(settings.TelemetryPassphrase);
 
         var json = JsonSerializer.Serialize(toPersist, JsonOptions);
         var tempPath = Path.Combine(dir, $"config.{Guid.NewGuid():N}.tmp");
@@ -85,8 +87,10 @@ public sealed class ConfigStore
         var copy = settings.Clone();
         copy.WsToken = string.Empty;
         copy.MqttPassword = string.Empty;
+        copy.TelemetryPassphrase = string.Empty;
         copy.WsTokenProtected = string.Empty;
         copy.MqttPasswordProtected = string.Empty;
+        copy.TelemetryPassphraseProtected = string.Empty;
         copy.RecordPath = string.IsNullOrWhiteSpace(copy.RecordPath) ? "" : PrivacyScrubber.Scrub(copy.RecordPath);
         copy.ReplayPath = string.IsNullOrWhiteSpace(copy.ReplayPath) ? "" : PrivacyScrubber.Scrub(copy.ReplayPath);
         copy.WsCaCertPath = string.IsNullOrWhiteSpace(copy.WsCaCertPath) ? "" : PrivacyScrubber.Scrub(copy.WsCaCertPath);
@@ -101,10 +105,12 @@ public sealed class ConfigStore
         // Never import encrypted blobs from another machine/export.
         imported.WsTokenProtected = string.Empty;
         imported.MqttPasswordProtected = string.Empty;
+        imported.TelemetryPassphraseProtected = string.Empty;
         if (preserveSecretsFrom is not null)
         {
             imported.WsToken = preserveSecretsFrom.WsToken;
             imported.MqttPassword = preserveSecretsFrom.MqttPassword;
+            imported.TelemetryPassphrase = preserveSecretsFrom.TelemetryPassphrase;
         }
         return imported;
     }

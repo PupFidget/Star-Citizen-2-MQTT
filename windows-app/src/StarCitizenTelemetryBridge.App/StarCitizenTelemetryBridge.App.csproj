@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <Version>1.0.0</Version>
+    <Version>2.0.0</Version>
     <Product>Star Citizen 2 MQTT (SC2M)</Product>
     <Company>PupFidget</Company>
     <Description>Windows 11 Fluent Configuration and Tray App for Star Citizen 2 MQTT (SC2M).</Description>

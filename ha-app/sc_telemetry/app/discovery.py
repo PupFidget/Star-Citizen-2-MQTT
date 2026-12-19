@@ -122,6 +122,7 @@ def build_discovery_configs(
     pilot_state_topic = f"{topic_prefix}/pilot/state"
     events_topic = f"{topic_prefix}/events"
     bridge_state_topic = f"{topic_prefix}/bridge/state"
+    game_state_topic = f"{topic_prefix}/game/state"
 
     entities: list[DiscoveryEntity] = []
 
@@ -417,6 +418,18 @@ def build_discovery_configs(
         state_class="measurement",
         attrs_template="{{ ({'faces': value_json.shields.faces} | tojson) if (value_json.shields is defined and value_json.shields is mapping and value_json.shields.faces is defined) else ({} | tojson) }}",
     )
+    for face_idx, (face_key, face_label) in enumerate(
+        [("front", "Front Shield"), ("back", "Back Shield"), ("left", "Left Shield"), ("right", "Right Shield")]
+    ):
+        add_ship_sensor(
+            f"sc_ship_shield_{face_key}",
+            face_label,
+            ship_state_topic,
+            f"{{{{ ((value_json.shields.faces[{face_idx}] * 100) | round(1)) if (value_json.shields is defined and value_json.shields is mapping and value_json.shields.faces is sequence and (value_json.shields.faces | length) > {face_idx}) else None }}}}",
+            icon="mdi:shield-half-full",
+            unit="%",
+            state_class="measurement",
+        )
     add_ship_sensor(
         "sc_ship_health",
         "Ship Hull Health",
@@ -424,6 +437,58 @@ def build_discovery_configs(
         "{{ ((value_json.health * 100) | round(1)) if (value_json.health is defined and value_json.health is not none) else None }}",
         icon="mdi:heart-pulse",
         unit="%",
+        state_class="measurement",
+    )
+    add_ship_sensor(
+        "sc_ship_qt_state",
+        "Quantum Travel State",
+        ship_state_topic,
+        "{{ value_json.quantum_travel.state if (value_json.quantum_travel is defined and value_json.quantum_travel is mapping and value_json.quantum_travel.state is not none) else None }}",
+        icon="mdi:transit-connection-variant",
+    )
+    add_ship_sensor(
+        "sc_ship_qt_spool",
+        "Quantum Spool",
+        ship_state_topic,
+        "{{ ((value_json.quantum_travel.spool_ratio * 100) | round(1)) if (value_json.quantum_travel is defined and value_json.quantum_travel is mapping and value_json.quantum_travel.spool_ratio is not none) else None }}",
+        icon="mdi:atom",
+        unit="%",
+        state_class="measurement",
+    )
+    add_ship_sensor(
+        "sc_ship_qt_calibration",
+        "Quantum Calibration",
+        ship_state_topic,
+        "{{ ((value_json.quantum_travel.calibration_ratio * 100) | round(1)) if (value_json.quantum_travel is defined and value_json.quantum_travel is mapping and value_json.quantum_travel.calibration_ratio is not none) else None }}",
+        icon="mdi:crosshairs-gps",
+        unit="%",
+        state_class="measurement",
+    )
+    add_ship_sensor(
+        "sc_ship_qt_destination",
+        "Quantum Destination",
+        ship_state_topic,
+        "{{ value_json.quantum_travel.destination.display_name if (value_json.quantum_travel is defined and value_json.quantum_travel is mapping and value_json.quantum_travel.destination is mapping and value_json.quantum_travel.destination.display_name) else None }}",
+        icon="mdi:map-marker-distance",
+    )
+    add_ship_sensor(
+        "sc_ship_qt_eta",
+        "Quantum ETA",
+        ship_state_topic,
+        "{{ (value_json.quantum_travel.eta_seconds | round(0) | int) if (value_json.quantum_travel is defined and value_json.quantum_travel is mapping and value_json.quantum_travel.eta_seconds is not none) else None }}",
+        icon="mdi:timer-outline",
+        unit="s",
+        device_class="duration",
+        state_class="measurement",
+    )
+    add_ship_sensor(
+        "sc_ship_qt_remaining_distance",
+        "Quantum Distance Remaining",
+        ship_state_topic,
+        "{{ (value_json.quantum_travel.remaining_distance_m | round(0)) if (value_json.quantum_travel is defined and value_json.quantum_travel is mapping and value_json.quantum_travel.remaining_distance_m is not none) else None }}",
+        icon="mdi:map-marker-path",
+        unit="m",
+        device_class="distance",
         state_class="measurement",
     )
     add_ship_sensor(
@@ -563,9 +628,9 @@ def build_discovery_configs(
             entity_id,
             label,
             ship_state_topic,
-            f"{{{{ ('ON' if value_json.flight.settings.{field}.enabled else 'OFF') if (value_json.flight is defined and value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.{field} is mapping and value_json.flight.settings.{field}.enabled is not none) else None }}}}",
+            f"{{{{ ('ON' if value_json.flight.settings.{field}.active else 'OFF') if (value_json.flight is defined and value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.{field} is mapping and value_json.flight.settings.{field}.active is not none) else None }}}}",
             icon=icon,
-            attrs_template=f"{{{{ ({{'active': value_json.flight.settings.{field}.active}} | tojson) if (value_json.flight is defined and value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.{field} is mapping) else ({{}} | tojson) }}}}",
+            attrs_template=f"{{{{ ({{'enabled': value_json.flight.settings.{field}.enabled}} | tojson) if (value_json.flight is defined and value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.{field} is mapping) else ({{}} | tojson) }}}}",
         )
 
     # Flight settings: plain booleans
@@ -805,6 +870,175 @@ def build_discovery_configs(
         icon="mdi:cash",
         unit="aUEC",
     )
+    add_pilot_sensor(
+        "sc_pilot_operator_mode",
+        "Operator Mode",
+        pilot_state_topic,
+        "{{ value_json.operator_mode if (value_json.operator_mode is defined and value_json.operator_mode is not none) else None }}",
+        icon="mdi:gamepad-variant",
+    )
+    add_pilot_sensor(
+        "sc_pilot_location",
+        "Location",
+        pilot_state_topic,
+        "{{ value_json.location.hierarchy[-1].display_name if (value_json.location is defined and value_json.location is mapping and value_json.location.hierarchy is sequence and (value_json.location.hierarchy | length) > 0) else None }}",
+        icon="mdi:map-marker",
+    )
+    add_pilot_sensor(
+        "sc_pilot_star_system",
+        "Star System",
+        pilot_state_topic,
+        "{{ value_json.location.hierarchy[0].display_name if (value_json.location is defined and value_json.location is mapping and value_json.location.hierarchy is sequence and (value_json.location.hierarchy | length) > 0) else None }}",
+        icon="mdi:orbit",
+    )
+    add_pilot_sensor(
+        "sc_pilot_jurisdiction",
+        "Jurisdiction",
+        pilot_state_topic,
+        "{{ value_json.location.jurisdiction.display_name if (value_json.location is defined and value_json.location is mapping and value_json.location.jurisdiction is mapping and value_json.location.jurisdiction.display_name) else None }}",
+        icon="mdi:scale-balance",
+    )
+    add_pilot_binary(
+        "sc_pilot_armistice_zone",
+        "Armistice Zone",
+        pilot_state_topic,
+        "{{ ('ON' if value_json.location.armistice_zone else 'OFF') if (value_json.location is defined and value_json.location is mapping and value_json.location.armistice_zone is not none) else None }}",
+        icon="mdi:shield-lock-outline",
+    )
+    add_pilot_sensor(
+        "sc_pilot_tracked_contract",
+        "Tracked Contract",
+        pilot_state_topic,
+        "{{ value_json.tracked_contract.details.title if (value_json.tracked_contract is defined and value_json.tracked_contract is mapping and value_json.tracked_contract.details is mapping and value_json.tracked_contract.details.title) else None }}",
+        icon="mdi:clipboard-text",
+        attrs_template="{{ ({'giver_name': value_json.tracked_contract.details.giver_name, 'objectives_completed': value_json.tracked_contract.details.objectives_completed, 'objectives_total': value_json.tracked_contract.details.objectives_total, 'contract_id': value_json.tracked_contract.details.contract_id} | tojson) if (value_json.tracked_contract is defined and value_json.tracked_contract is mapping and value_json.tracked_contract.details is mapping) else ({} | tojson) }}",
+    )
+    add_pilot_sensor(
+        "sc_pilot_contract_objective",
+        "Contract Objective",
+        pilot_state_topic,
+        "{{ value_json.tracked_contract.details.current_objective if (value_json.tracked_contract is defined and value_json.tracked_contract is mapping and value_json.tracked_contract.details is mapping and value_json.tracked_contract.details.current_objective) else None }}",
+        icon="mdi:checkbox-marked-circle-outline",
+    )
+    add_pilot_sensor(
+        "sc_pilot_crime_stat",
+        "CrimeStat",
+        pilot_state_topic,
+        "{{ value_json.crime_stat if (value_json.crime_stat is defined and value_json.crime_stat is not none) else None }}",
+        icon="mdi:alert-decagram",
+        state_class="measurement",
+    )
+    add_pilot_sensor(
+        "sc_pilot_player_name",
+        "Player Handle",
+        pilot_state_topic,
+        "{{ value_json.player_name if (value_json.player_name is defined and value_json.player_name) else None }}",
+        icon="mdi:account",
+    )
+
+    # Game Session & Debug Stats (status-only availability so visible in menus)
+    add_pilot_sensor(
+        "sc_game_state",
+        "Game State",
+        game_state_topic,
+        "{{ value_json.state if (value_json.state is defined and value_json.state is not none) else None }}",
+        availability_topics=avail_diag,
+        icon="mdi:controller",
+        entity_category="diagnostic",
+    )
+    add_pilot_binary(
+        "sc_game_menu_open",
+        "Pause Menu Open",
+        game_state_topic,
+        "{{ ('ON' if value_json.menu_open else 'OFF') if (value_json.menu_open is defined and value_json.menu_open is not none) else None }}",
+        availability_topics=avail_diag,
+        icon="mdi:menu",
+        entity_category="diagnostic",
+    )
+    add_pilot_sensor(
+        "sc_game_mode",
+        "Game Mode",
+        game_state_topic,
+        "{{ value_json.game_mode if (value_json.game_mode is defined and value_json.game_mode) else None }}",
+        availability_topics=avail_diag,
+        icon="mdi:gamepad-variant-outline",
+        entity_category="diagnostic",
+    )
+    add_pilot_sensor(
+        "sc_game_fps",
+        "Game FPS",
+        game_state_topic,
+        "{{ (value_json.debug.fps | round(0) | int) if (value_json.debug is defined and value_json.debug is mapping and value_json.debug.fps is not none) else None }}",
+        availability_topics=avail_diag,
+        icon="mdi:speedometer",
+        unit="fps",
+        state_class="measurement",
+        entity_category="diagnostic",
+    )
+    add_pilot_sensor(
+        "sc_game_frame_time",
+        "Game Frame Time",
+        game_state_topic,
+        "{{ (value_json.debug.frame_time_ms | round(1)) if (value_json.debug is defined and value_json.debug is mapping and value_json.debug.frame_time_ms is not none) else None }}",
+        availability_topics=avail_diag,
+        icon="mdi:timer",
+        unit="ms",
+        state_class="measurement",
+        entity_category="diagnostic",
+    )
+    add_pilot_sensor(
+        "sc_game_vram_used",
+        "Game VRAM Used",
+        game_state_topic,
+        "{{ value_json.debug.vram.used_mb if (value_json.debug is defined and value_json.debug is mapping and value_json.debug.vram is mapping and value_json.debug.vram.used_mb is not none) else None }}",
+        availability_topics=avail_diag,
+        icon="mdi:memory",
+        unit="MiB",
+        state_class="measurement",
+        entity_category="diagnostic",
+    )
+    add_pilot_sensor(
+        "sc_game_ping",
+        "Game Ping",
+        game_state_topic,
+        "{{ (value_json.debug.network.ping_ms | round(0) | int) if (value_json.debug is defined and value_json.debug is mapping and value_json.debug.network is mapping and value_json.debug.network.ping_ms is not none) else None }}",
+        availability_topics=avail_diag,
+        icon="mdi:lan-pending",
+        unit="ms",
+        state_class="measurement",
+        entity_category="diagnostic",
+    )
+    add_pilot_sensor(
+        "sc_game_packet_loss",
+        "Packet Loss",
+        game_state_topic,
+        "{{ (value_json.debug.network.packet_loss_percent | round(1)) if (value_json.debug is defined and value_json.debug is mapping and value_json.debug.network is mapping and value_json.debug.network.packet_loss_percent is not none) else None }}",
+        availability_topics=avail_diag,
+        icon="mdi:network-off-outline",
+        unit="%",
+        state_class="measurement",
+        entity_category="diagnostic",
+    )
+    add_pilot_sensor(
+        "sc_game_server_fps",
+        "Server FPS",
+        game_state_topic,
+        "{{ (value_json.debug.server.fps | round(1)) if (value_json.debug is defined and value_json.debug is mapping and value_json.debug.server is mapping and value_json.debug.server.fps is not none) else None }}",
+        availability_topics=avail_diag,
+        icon="mdi:server",
+        unit="fps",
+        state_class="measurement",
+        entity_category="diagnostic",
+    )
+    add_pilot_sensor(
+        "sc_game_shard_name",
+        "Shard Name",
+        game_state_topic,
+        "{{ value_json.debug.shard_name if (value_json.debug is defined and value_json.debug is mapping and value_json.debug.shard_name) else None }}",
+        availability_topics=avail_diag,
+        icon="mdi:server-network",
+        entity_category="diagnostic",
+    )
 
     # Events & Bridge Diagnostics (status-only availability so visible in menus)
     add_pilot_sensor(
@@ -817,10 +1051,19 @@ def build_discovery_configs(
         attrs_template="{{ ({'events': value_json.events, 'timestamp': value_json.timestamp} | tojson) if (value_json is mapping and value_json.events is defined) else ({} | tojson) }}",
     )
     add_pilot_sensor(
-        "sc_bridge_patch_mode",
-        "Bridge Patch Mode",
+        "sc_bridge_connection_state",
+        "Bridge Connection State",
         bridge_state_topic,
-        "{{ value_json.patch_mode if (value_json.patch_mode is defined and value_json.patch_mode is not none) else None }}",
+        "{{ value_json.connection_state if (value_json.connection_state is defined and value_json.connection_state is not none) else None }}",
+        availability_topics=avail_diag,
+        icon="mdi:connection",
+        entity_category="diagnostic",
+    )
+    add_pilot_sensor(
+        "sc_bridge_sdk_version",
+        "Bridge SDK Version",
+        bridge_state_topic,
+        "{{ value_json.sdk_version if (value_json.sdk_version is defined and value_json.sdk_version is not none) else None }}",
         availability_topics=avail_diag,
         icon="mdi:tag",
         entity_category="diagnostic",

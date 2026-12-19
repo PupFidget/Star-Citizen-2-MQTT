@@ -48,7 +48,7 @@
                     Icon="{ui:SymbolIcon DataHistogram24}"
                     TargetPageType="{x:Type views:SensorsPage}" />
                 <ui:NavigationViewItem
-                    Content="5.0 Controls"
+                    Content="Controls"
                     Icon="{ui:SymbolIcon ToggleLeft24}"
                     TargetPageType="{x:Type views:ControlsPage}" />
                 <ui:NavigationViewItem
@@ -115,7 +115,7 @@
             Icon="pack://application:,,,/Assets/app.ico"
             LeftClick="TrayIcon_LeftClick"
             MenuOnRightClick="True"
-            TooltipText="Star Citizen 2 MQTT (SC2M)">
+            TooltipText="{Binding TrayTooltipText}">
             <tray:NotifyIcon.Menu>
                 <ContextMenu>
                     <MenuItem Click="TrayOpen_Click" Header="Open Settings" />

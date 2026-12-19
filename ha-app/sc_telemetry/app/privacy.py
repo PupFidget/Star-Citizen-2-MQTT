@@ -12,11 +12,11 @@ from typing import Iterable
 
 _BEARER_RE = re.compile(r"(Bearer\s+)[^\s\"',;]+", re.IGNORECASE)
 _SECRET_KV_RE = re.compile(
-    r'((?:ws_token|mqtt_password|password|token|sc_ws_token|sc_mqtt_password)\s*[:=]\s*["\']?)([^"\'\s,}]+)(["\']?)',
+    r'((?:ws_token|mqtt_password|telemetry_passphrase|sc_telemetry_passphrase|passphrase|password|token|sc_ws_token|sc_mqtt_password)\s*[:=]\s*["\']?)([^"\'\s,}]+)(["\']?)',
     re.IGNORECASE,
 )
 _CLI_SECRET_RE = re.compile(
-    r'(--(?:ws-token|mqtt-password)(?:\s+|=)["\']?)([^"\'\s]+)(["\']?)',
+    r'(--(?:ws-token|mqtt-password|telemetry-passphrase)(?:\s+|=)["\']?)([^"\'\s]+)(["\']?)',
     re.IGNORECASE,
 )
 _QUERY_TOKEN_RE = re.compile(r"([?&](?:token|access_token)=)[^&\s\"']+", re.IGNORECASE)

@@ -105,19 +105,20 @@
       el.appVersionBadge.textContent = `· v${st.app_version}`;
     }
 
-    // Patch mode badge
-    const pm = st.patch_mode || "unknown";
-    if (pm === "5.x") {
+    // SDK / connection badge
+    const sdkVer = st.sdk_version || "sc-5.0.4";
+    const connState = st.connection_state || "disconnected";
+    if (connState === "auth_failed") {
+      el.patchModeBadge.className = "patch-badge patch-4x";
+      el.patchModeBadge.textContent = `Auth Failed · Check Passphrase`;
+    } else if (connState === "connected" || st.game_connected) {
       el.patchModeBadge.className = "patch-badge patch-5x";
       el.patchModeBadge.textContent = st.actions_supported
-        ? "5.0 · Bidirectional"
-        : "5.0 · Read-Only Fallback";
-    } else if (pm === "4.x") {
-      el.patchModeBadge.className = "patch-badge patch-4x";
-      el.patchModeBadge.textContent = "LIVE 4.x · Read-Only";
+        ? `SC 5.0 LIVE (${sdkVer}) · Controls On`
+        : `SC 5.0 LIVE (${sdkVer}) · Telemetry Only`;
     } else {
       el.patchModeBadge.className = "patch-badge patch-unknown";
-      el.patchModeBadge.textContent = "Patch: Unknown";
+      el.patchModeBadge.textContent = `SC 5.0 LIVE (${sdkVer})`;
     }
 
     // Status tiles
@@ -135,25 +136,27 @@
       setStatusValue(el.statBridge, "Disconnected", "warn");
     }
 
-    if (st.game_connected && st.game_spawned) {
+    if (connState === "auth_failed") {
+      setStatusValue(el.statGame, "Auth Failed (Invalid Passphrase)", "err");
+    } else if (st.game_connected && st.game_spawned) {
       setStatusValue(el.statGame, "In-Game (Spawned)", "ok");
     } else if (st.game_connected) {
       setStatusValue(el.statGame, "Connected (Menu / Idle)", "warn");
     } else {
       const errMsg = st.last_status && st.last_status.error_code
         ? `Waiting (${st.last_status.error_code})`
-        : "Disconnected";
+        : connState && connState !== "disconnected"
+          ? connState.replace(/_/g, " ")
+          : "Disconnected";
       setStatusValue(el.statGame, errMsg, "err");
     }
 
     el.statSource.textContent = (st.source_mode || "--").toUpperCase();
 
-    const actionsActive = Boolean(
-      st.game_connected && pm === "5.x" && st.actions_supported
-    );
+    const actionsActive = Boolean(st.game_connected && st.actions_supported);
     setStatusValue(
       el.statActions,
-      actionsActive ? "Enabled (23 safe)" : pm === "4.x" ? "Disabled (4.x)" : "Offline",
+      actionsActive ? "Enabled (26 safe)" : "Offline",
       actionsActive ? "ok" : "warn"
     );
 
@@ -199,13 +202,15 @@
       buildKvGrid(el.shipSummaryBody, [
         ["Ship", ship.name || ship.class_name],
         ["Manufacturer", ship.manufacturer],
-        ["Master Mode", ship.master_mode || "N/A (4.x)"],
+        ["Master Mode", ship.master_mode || "--"],
         ["Speed", formatNumber(ship.speed, 1, "m/s")],
         ["Altitude", ship.altitude !== null && ship.altitude !== undefined ? formatNumber(ship.altitude, 0, "m") : "Space / OOR"],
         ["Hydrogen Fuel", formatPercent(ship.hydrogen_fuel)],
         ["Quantum Fuel", formatPercent(ship.quantum_fuel)],
-        ["Shields", ship.shields_level !== null && ship.shields_level !== undefined ? formatPercent(ship.shields_level) : "N/A (4.x)"],
-        ["Hull Health", ship.health !== null && ship.health !== undefined ? formatPercent(ship.health) : "N/A (4.x)"],
+        ["Quantum State", ship.qt_state || "--"],
+        ["QT Destination", ship.qt_destination || "--"],
+        ["Shields", ship.shields_level !== null && ship.shields_level !== undefined ? formatPercent(ship.shields_level) : "--"],
+        ["Hull Health", ship.health !== null && ship.health !== undefined ? formatPercent(ship.health) : "--"],
         ["Landing Gear", ship.gear],
         ["Lights", ship.lights_enabled === null || ship.lights_enabled === undefined ? "--" : ship.lights_enabled ? "ON" : "OFF"],
         ["Doors", ship.doors_open ? `${ship.doors_open} / ${ship.doors_lock || "--"}` : "--"],
@@ -226,6 +231,8 @@
         ["Locomotion", pilot.locomotion],
         ["Crew Role", pilot.crew_role],
         ["Seat", pilot.seat_name || "None"],
+        ["Location", pilot.location_zone || "--"],
+        ["CrimeStat", pilot.crime_stat !== null && pilot.crime_stat !== undefined ? pilot.crime_stat : "--"],
         ["Health", pilot.health_pct !== null && pilot.health_pct !== undefined ? `${pilot.health_pct.toFixed(1)}%` : "--"],
         ["Oxygen", pilot.oxygen_pct !== null && pilot.oxygen_pct !== undefined ? `${pilot.oxygen_pct.toFixed(1)}%` : "--"],
         ["Hunger", pilot.hunger_pct !== null && pilot.hunger_pct !== undefined ? `${pilot.hunger_pct.toFixed(1)}%` : "--"],
@@ -254,6 +261,8 @@
     const doors = vs.doors || {};
     const shields = vs.shields || null;
     const mm = vs.master_mode || null;
+    const qt = vs.quantum_travel || null;
+    const qtDest = qt && qt.destination ? qt.destination : null;
     return {
       name: vs.name,
       class_name: vs.class_name,
@@ -269,6 +278,8 @@
       quantum_fuel: instr.quantum_fuel,
       shields_level: shields ? shields.level : null,
       health: vs.health,
+      qt_state: qt ? qt.state : null,
+      qt_destination: qtDest ? (qtDest.display_name || qtDest.id) : null,
     };
   }
 
@@ -284,10 +295,15 @@
     const v = tel.actor.vitals || {};
     const s = tel.actor.state || {};
     const e = tel.actor.environment || {};
+    const loc = s.location || {};
+    const hierarchy = Array.isArray(loc.hierarchy) ? loc.hierarchy : [];
+    const leaf = hierarchy.length > 0 ? hierarchy[hierarchy.length - 1] : {};
     return {
       locomotion: s.locomotion,
       crew_role: s.crew_role,
       seat_name: s.seat_name,
+      location_zone: leaf.display_name || leaf.id || null,
+      crime_stat: s.crime_stat,
       health_pct: pct(v.health),
       oxygen_pct: pct(v.oxygen),
       hunger_pct: pct(v.hunger),

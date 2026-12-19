@@ -10,7 +10,7 @@ import threading
 import traceback
 from typing import Any, TextIO
 
-from . import __version__
+from . import PATCH_MODE, SDK_VERSION, __version__
 from .cli import BridgeConfig, BridgeRunner
 from .privacy import RedactingLogFilter
 
@@ -51,7 +51,7 @@ def _config_from_dict(data: dict[str, Any]) -> BridgeConfig:
     return BridgeConfig(
         mock=bool(data.get("mock", False)),
         mock_hz=float(data.get("mock_hz", 10.0)),
-        mock_scenario=str(data.get("mock_scenario", "5x_cycle")),
+        mock_scenario=str(data.get("mock_scenario", "flight_cycle")),
         transport=str(data.get("transport", "ws")),
         ws_url=str(data.get("ws_url", "ws://127.0.0.1:8765/ws")),
         ws_token=str(data.get("ws_token", "")),
@@ -61,6 +61,7 @@ def _config_from_dict(data: dict[str, Any]) -> BridgeConfig:
         ping_interval=float(data.get("ping_interval", 10.0)),
         max_hz=float(data.get("max_hz", 5.0)),
         expose_uec_balance=bool(data.get("expose_uec_balance", True)),
+        expose_player_name=bool(data.get("expose_player_name", False)),
         strip_entity_ids=bool(data.get("strip_entity_ids", True)),
         gravity_deadband=float(data.get("gravity_deadband", 0.0005)),
         mqtt_host=str(data.get("mqtt_host", "127.0.0.1")),
@@ -69,6 +70,7 @@ def _config_from_dict(data: dict[str, Any]) -> BridgeConfig:
         mqtt_password=str(data.get("mqtt_password", "")),
         mqtt_ssl=bool(data.get("mqtt_ssl", False)),
         grpc_target=str(data.get("grpc_target", "127.0.0.1:2942")),
+        telemetry_passphrase=str(data.get("telemetry_passphrase", "")),
         spawn_timeout_seconds=float(data.get("spawn_timeout_seconds", 15.0)),
         record_path=data.get("record_path") or None,
         replay_path=data.get("replay_path") or None,
@@ -117,7 +119,10 @@ class IpcWorkerController:
             snap = {
                 "game_connected": False,
                 "game_spawned": False,
-                "patch_mode": "unknown",
+                "patch_mode": PATCH_MODE,
+                "sdk_version": SDK_VERSION,
+                "connection_state": "disconnected",
+                "auth_error": None,
                 "actions_supported": False,
                 "source_mode": "live",
                 "ws_connected": False,
@@ -151,7 +156,7 @@ class IpcWorkerController:
         await self._stop_runner()
         self._last_error = None
         cfg = _config_from_dict(cfg_dict)
-        self._redactor.update_secrets([cfg.ws_token, cfg.mqtt_password])
+        self._redactor.update_secrets([cfg.ws_token, cfg.mqtt_password, cfg.telemetry_passphrase])
         self._redactor.update_scrub_lan_ips(cfg.scrub_lan_ips)
         logging.getLogger().setLevel(getattr(logging, cfg.log_level, logging.INFO))
         self._runner = BridgeRunner(cfg)
@@ -206,6 +211,7 @@ class IpcWorkerController:
                     bool(cfg.get("mock", cur.mock)) != cur.mock,
                     str(cfg.get("mock_scenario", cur.mock_scenario)) != cur.mock_scenario,
                     str(cfg.get("grpc_target", cur.grpc_target)) != cur.grpc_target,
+                    str(cfg.get("telemetry_passphrase", cur.telemetry_passphrase)) != cur.telemetry_passphrase,
                     str(cfg.get("mqtt_host", cur.mqtt_host)) != cur.mqtt_host,
                     int(cfg.get("mqtt_port", cur.mqtt_port)) != cur.mqtt_port,
                     str(cfg.get("mqtt_user", cur.mqtt_user)) != cur.mqtt_user,
@@ -224,6 +230,7 @@ class IpcWorkerController:
                 await self._runner.update_runtime_config(
                     max_hz=cfg.get("max_hz"),
                     expose_uec_balance=cfg.get("expose_uec_balance"),
+                    expose_player_name=cfg.get("expose_player_name"),
                     strip_entity_ids=cfg.get("strip_entity_ids"),
                     disabled_sensors=cfg.get("disabled_sensors"),
                     disabled_controls=cfg.get("disabled_controls"),

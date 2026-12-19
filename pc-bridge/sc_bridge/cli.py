@@ -16,8 +16,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, AsyncIterator, Iterable, Protocol
 
-from . import __version__
+from . import PATCH_MODE, SDK_VERSION, __version__
 from .allowlist import ActionAllowlist, ActionRateLimiter, MQTT_SEGMENT_RE, resolve_contract_dir
+from .auth import parse_passphrase
 from .capability import CapabilityDetector
 from .grpc_client import GrpcTelemetrySource
 from .mock_source import MockTelemetrySource
@@ -81,7 +82,7 @@ class MockSourceAdapter:
 
     source_mode = "mock"
 
-    def __init__(self, *, scenario: str = "5x_cycle", hz: float = 10.0) -> None:
+    def __init__(self, *, scenario: str = "flight_cycle", hz: float = 10.0) -> None:
         self._mock = MockTelemetrySource(scenario=scenario)
         self._hz = max(0.5, float(hz))
         self._running = False
@@ -134,7 +135,7 @@ class MockSourceAdapter:
 class BridgeConfig:
     mock: bool = False
     mock_hz: float = 10.0
-    mock_scenario: str = "5x_cycle"
+    mock_scenario: str = "flight_cycle"
     transport: str = "ws"
     ws_url: str = "ws://127.0.0.1:8765/ws"
     ws_token: str = ""
@@ -145,6 +146,7 @@ class BridgeConfig:
     ping_interval: float = 10.0
     max_hz: float = DEFAULT_MAX_HZ
     expose_uec_balance: bool = True
+    expose_player_name: bool = False
     strip_entity_ids: bool = True
     gravity_deadband: float = 0.0005
     mqtt_host: str = "127.0.0.1"
@@ -153,6 +155,7 @@ class BridgeConfig:
     mqtt_password: str = ""
     mqtt_ssl: bool = False
     grpc_target: str = "127.0.0.1:2942"
+    telemetry_passphrase: str = ""
     spawn_timeout_seconds: float = 15.0
     record_path: str | None = None
     replay_path: str | None = None
@@ -212,6 +215,7 @@ class BridgeRunner:
         self.capability = CapabilityDetector(allowlist=self.allowlist)
         self.normalizer = TelemetryNormalizer(
             expose_uec_balance=config.expose_uec_balance,
+            expose_player_name=config.expose_player_name,
             strip_entity_ids=config.strip_entity_ids,
             gravity_deadband=config.gravity_deadband,
         )
@@ -252,10 +256,12 @@ class BridgeRunner:
         else:
             self.source = GrpcTelemetrySource(
                 target=config.grpc_target,
+                passphrase=parse_passphrase(config.telemetry_passphrase),
                 allowlist=self.allowlist,
                 spawn_timeout_seconds=config.spawn_timeout_seconds,
                 on_status=self._on_source_status,
                 on_capability_change=self._on_source_capability_change,
+                on_session_reset=self.normalizer.reset_state,
             )
 
         self._primary_source: TelemetrySourceAdapter = self.source
@@ -315,14 +321,17 @@ class BridgeRunner:
     def build_hello_payload(self) -> dict[str, Any]:
         return {
             "bridge_version": __version__,
+            "sdk_version": SDK_VERSION,
             "source_mode": self.source.source_mode,
             "patch_mode": self.capability.patch_mode,
             "game_connected": self.source.game_connected,
             "game_spawned": self.source.game_spawned,
+            "connection_state": getattr(self.source, "connection_state", "connected" if self.source.game_connected else "waiting_for_game"),
             "actions_supported": self.capability.actions_supported,
             "triggerable_actions": self.capability.triggerable_actions,
             "privacy": {
                 "expose_uec_balance": self.config.expose_uec_balance,
+                "expose_player_name": self.config.expose_player_name,
                 "strip_entity_ids": self.config.strip_entity_ids,
             },
             "entity_filters": self.get_entity_filters(),
@@ -361,6 +370,7 @@ class BridgeRunner:
         *,
         max_hz: float | None = None,
         expose_uec_balance: bool | None = None,
+        expose_player_name: bool | None = None,
         strip_entity_ids: bool | None = None,
         disabled_sensors: Iterable[str] | None = None,
         disabled_controls: Iterable[str] | None = None,
@@ -372,6 +382,9 @@ class BridgeRunner:
         if expose_uec_balance is not None:
             self.config.expose_uec_balance = bool(expose_uec_balance)
             self.normalizer.expose_uec_balance = bool(expose_uec_balance)
+        if expose_player_name is not None:
+            self.config.expose_player_name = bool(expose_player_name)
+            self.normalizer.expose_player_name = bool(expose_player_name)
         if strip_entity_ids is not None:
             self.config.strip_entity_ids = bool(strip_entity_ids)
             self.normalizer.strip_entity_ids = bool(strip_entity_ids)
@@ -391,6 +404,7 @@ class BridgeRunner:
                     "max_hz": self.config.max_hz,
                     "privacy": {
                         "expose_uec_balance": self.config.expose_uec_balance,
+                        "expose_player_name": self.config.expose_player_name,
                         "strip_entity_ids": self.config.strip_entity_ids,
                     },
                 }
@@ -402,10 +416,18 @@ class BridgeRunner:
         hz = 0.0
         if len(recent) >= 2 and (recent[-1] - recent[0]) > 0:
             hz = round((len(recent) - 1) / (recent[-1] - recent[0]), 2)
+        conn_state = getattr(
+            self.source,
+            "connection_state",
+            "connected" if self.source.game_connected else "waiting_for_game",
+        )
         return {
             "game_connected": self.source.game_connected,
             "game_spawned": self.source.game_spawned,
             "patch_mode": self.capability.patch_mode,
+            "sdk_version": SDK_VERSION,
+            "connection_state": conn_state,
+            "auth_error": getattr(self.source, "auth_error", None),
             "actions_supported": self.capability.actions_supported,
             "source_mode": self.source.source_mode,
             "ws_connected": bool(self._ws is not None and self._ws.is_connected),
@@ -429,6 +451,12 @@ class BridgeRunner:
             "game_connected": self.source.game_connected,
             "game_spawned": self.source.game_spawned,
             "patch_mode": self.capability.patch_mode,
+            "sdk_version": SDK_VERSION,
+            "connection_state": getattr(
+                self.source,
+                "connection_state",
+                "connected" if self.source.game_connected else "waiting_for_game",
+            ),
             "actions_supported": self.capability.actions_supported,
             "reconnect_attempt": reconnect_attempt,
             "next_retry_seconds": next_retry_seconds,
@@ -446,7 +474,8 @@ class BridgeRunner:
 
     async def _on_source_status(self, status_payload: dict[str, Any]) -> None:
         if self._ws is not None and self._ws.is_connected and hasattr(self._ws, "send_status"):
-            await self._ws.send_status(status_payload)
+            ws_status = {k: v for k, v in status_payload.items() if k != "auth_error"}
+            await self._ws.send_status(ws_status)
         if self._mqtt is not None and self._mqtt.is_connected:
             mqtt_status = dict(status_payload)
             mqtt_status.setdefault("source_mode", self.source.source_mode)
@@ -471,7 +500,7 @@ class BridgeRunner:
         *,
         scenario: Any = None,
     ) -> dict[str, Any]:
-        supported_scenarios = {"5x_cycle", "4x_cycle", "on_foot", "vitals_alert", "high_rate"}
+        supported_scenarios = {"flight_cycle", "5x_cycle", "on_foot", "vitals_alert", "high_rate"}
         requested_scenario: str | None = None
         if scenario is not None:
             candidate = str(scenario).strip().lower()
@@ -484,13 +513,13 @@ class BridgeRunner:
                     "status": "FAILED",
                     "message": f"Unsupported mock scenario: {scenario!r}",
                 }
-            requested_scenario = candidate
+            requested_scenario = "flight_cycle" if candidate == "5x_cycle" else candidate
 
         async with self._switch_lock:
             if want_mock:
                 if isinstance(self._primary_source, MockSourceAdapter):
                     current_scenario = self._primary_source._mock.scenario
-                    target_scenario = requested_scenario or current_scenario or "5x_cycle"
+                    target_scenario = requested_scenario or current_scenario or "flight_cycle"
                     if target_scenario != current_scenario:
                         await self._primary_source.stop()
                         self._primary_source = MockSourceAdapter(
@@ -520,7 +549,7 @@ class BridgeRunner:
                         if self._hot_mock_source is not None
                         else None
                     )
-                    target_scenario = requested_scenario or current_hot_scenario or "5x_cycle"
+                    target_scenario = requested_scenario or current_hot_scenario or "flight_cycle"
                     if (
                         self._hot_mock_source is None
                         or self.source is not self._hot_mock_source
@@ -703,10 +732,6 @@ class BridgeRunner:
                             triggerable_actions=self.capability.triggerable_actions,
                         )
 
-                    if self.capability.observe_telemetry(raw_frame):
-                        if self._ws is not None and self._ws.is_connected:
-                            await self._ws.send_hello()
-
                     # Never consume throttler state before at least one active transport is connected
                     if not self._any_transport_connected():
                         continue
@@ -771,8 +796,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--mock-scenario",
-        default=os.environ.get("SC_MOCK_SCENARIO", "5x_cycle"),
-        help="Mock scenario (5x_cycle, 4x_cycle, on_foot, vitals_alert, high_rate)",
+        default=os.environ.get("SC_MOCK_SCENARIO", "flight_cycle"),
+        help="Mock scenario (flight_cycle, on_foot, vitals_alert, high_rate)",
     )
     parser.add_argument(
         "--transport",
@@ -841,6 +866,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Include actor.state.uec_balance in emitted telemetry (default: true)",
     )
     parser.add_argument(
+        "--expose-player-name",
+        action=argparse.BooleanOptionalAction,
+        default=_env_bool("SC_EXPOSE_PLAYER_NAME", False),
+        help="Include actor.state.player_name in emitted telemetry (default: false)",
+    )
+    parser.add_argument(
         "--strip-entity-ids",
         action=argparse.BooleanOptionalAction,
         default=_env_bool("SC_STRIP_ENTITY_IDS", True),
@@ -882,7 +913,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--grpc-target",
         default=os.environ.get("SC_GRPC_TARGET", "127.0.0.1:2942"),
-        help="Star Citizen local gRPC server address (default: 127.0.0.1:2942)",
+        help="Star Citizen 5.0 LIVE local gRPC server address (default: 127.0.0.1:2942)",
+    )
+    parser.add_argument(
+        "--telemetry-passphrase",
+        default=os.environ.get("SC_TELEMETRY_PASSPHRASE", ""),
+        help="Star Citizen Game Telemetry Passphrase (prefer SC_TELEMETRY_PASSPHRASE or --ipc-stdio)",
     )
     parser.add_argument(
         "--spawn-timeout",
@@ -948,6 +984,7 @@ def config_from_args(args: argparse.Namespace) -> BridgeConfig:
         ping_interval=float(args.ping_interval),
         max_hz=float(args.max_hz),
         expose_uec_balance=bool(args.expose_uec),
+        expose_player_name=bool(args.expose_player_name),
         strip_entity_ids=bool(args.strip_entity_ids),
         gravity_deadband=float(args.gravity_deadband),
         mqtt_host=str(args.mqtt_host),
@@ -956,6 +993,7 @@ def config_from_args(args: argparse.Namespace) -> BridgeConfig:
         mqtt_password=str(args.mqtt_password),
         mqtt_ssl=bool(args.mqtt_ssl),
         grpc_target=str(args.grpc_target),
+        telemetry_passphrase=str(args.telemetry_passphrase),
         spawn_timeout_seconds=float(args.spawn_timeout),
         record_path=args.record,
         replay_path=args.replay,
@@ -1004,7 +1042,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     attach_redacting_logging(
         logging.getLogger(),
-        RedactingLogFilter([config.ws_token, config.mqtt_password], scrub_lan_ips=config.scrub_lan_ips),
+        RedactingLogFilter(
+            [config.ws_token, config.mqtt_password, config.telemetry_passphrase],
+            scrub_lan_ips=config.scrub_lan_ips,
+        ),
     )
 
     try:

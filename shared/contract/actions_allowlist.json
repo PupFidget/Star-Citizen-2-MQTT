@@ -1,15 +1,18 @@
 {
-  "schema_version": "1.0.0",
-  "description": "Authoritative 5.0 safety allowlist, hard denylist patterns, hold_ms bounds, and Home Assistant MQTT Discovery entity bindings.",
+  "schema_version": "2.0.0",
+  "sdk_version": "sc-5.0.4",
+  "description": "Authoritative Star Citizen 5.0 LIVE safety allowlist, hard denylist patterns, hold_ms bounds, and Home Assistant MQTT Discovery entity bindings. Actions must only be triggered by deliberate player input (CIG Developer Terms Section 4).",
   "denylist_patterns": [
-    "(?:^|_)(self_destruct|eject)(?:_|$)"
+    "(?:^|_)(self_destruct|eject|attack[0-9]*|fire_weapon)(?:_|$)"
   ],
   "denylist_examples": [
     "self_destruct",
     "v_self_destruct",
     "eject",
     "v_eject",
-    "seat_eject"
+    "seat_eject",
+    "v_attack1",
+    "v_fire_weapon_group_1"
   ],
   "hold_ms_bounds": {
     "min": 50,
@@ -35,136 +38,6 @@
         "state_topic": "starcitizen/telemetry/ship/state",
         "state_template": "{{ 'ON' if value_json.lights_enabled else 'OFF' }}",
         "payload_press": null,
-        "availability_scope": [
-          "status",
-          "bridge/availability",
-          "ship/availability",
-          "actions/availability"
-        ]
-      }
-    },
-    "v_flightready": {
-      "category": "spaceship_general",
-      "holdable": false,
-      "hold_ms_min": null,
-      "hold_ms_max": null,
-      "hold_ms_default": null,
-      "description": "Power on ship systems and prepare for flight",
-      "ha_entity": {
-        "domain": "button",
-        "entity_id": "sc_cmd_ship_flight_ready",
-        "default_entity_id": "button.sc_cmd_ship_flight_ready",
-        "name": "Flight Ready",
-        "icon": "mdi:airplane-takeoff",
-        "device": "active_ship",
-        "command_topic": "starcitizen/telemetry/command/v_flightready",
-        "state_topic": null,
-        "state_template": null,
-        "payload_press": "PRESS",
-        "availability_scope": [
-          "status",
-          "bridge/availability",
-          "ship/availability",
-          "actions/availability"
-        ]
-      }
-    },
-    "v_open_all_doors": {
-      "category": "spaceship_general",
-      "holdable": false,
-      "hold_ms_min": null,
-      "hold_ms_max": null,
-      "hold_ms_default": null,
-      "description": "Open all exterior ship doors",
-      "ha_entity": {
-        "domain": "button",
-        "entity_id": "sc_cmd_ship_doors_open",
-        "default_entity_id": "button.sc_cmd_ship_doors_open",
-        "name": "Open All Doors",
-        "icon": "mdi:door-open",
-        "device": "active_ship",
-        "command_topic": "starcitizen/telemetry/command/v_open_all_doors",
-        "state_topic": null,
-        "state_template": null,
-        "payload_press": "PRESS",
-        "availability_scope": [
-          "status",
-          "bridge/availability",
-          "ship/availability",
-          "actions/availability"
-        ]
-      }
-    },
-    "v_close_all_doors": {
-      "category": "spaceship_general",
-      "holdable": false,
-      "hold_ms_min": null,
-      "hold_ms_max": null,
-      "hold_ms_default": null,
-      "description": "Close all exterior ship doors",
-      "ha_entity": {
-        "domain": "button",
-        "entity_id": "sc_cmd_ship_doors_close",
-        "default_entity_id": "button.sc_cmd_ship_doors_close",
-        "name": "Close All Doors",
-        "icon": "mdi:door-closed",
-        "device": "active_ship",
-        "command_topic": "starcitizen/telemetry/command/v_close_all_doors",
-        "state_topic": null,
-        "state_template": null,
-        "payload_press": "PRESS",
-        "availability_scope": [
-          "status",
-          "bridge/availability",
-          "ship/availability",
-          "actions/availability"
-        ]
-      }
-    },
-    "v_lock_all_doors": {
-      "category": "spaceship_general",
-      "holdable": false,
-      "hold_ms_min": null,
-      "hold_ms_max": null,
-      "hold_ms_default": null,
-      "description": "Lock all ship doors",
-      "ha_entity": {
-        "domain": "button",
-        "entity_id": "sc_cmd_ship_doors_lock",
-        "default_entity_id": "button.sc_cmd_ship_doors_lock",
-        "name": "Lock All Doors",
-        "icon": "mdi:lock",
-        "device": "active_ship",
-        "command_topic": "starcitizen/telemetry/command/v_lock_all_doors",
-        "state_topic": null,
-        "state_template": null,
-        "payload_press": "PRESS",
-        "availability_scope": [
-          "status",
-          "bridge/availability",
-          "ship/availability",
-          "actions/availability"
-        ]
-      }
-    },
-    "v_unlock_all_doors": {
-      "category": "spaceship_general",
-      "holdable": false,
-      "hold_ms_min": null,
-      "hold_ms_max": null,
-      "hold_ms_default": null,
-      "description": "Unlock all ship doors",
-      "ha_entity": {
-        "domain": "button",
-        "entity_id": "sc_cmd_ship_doors_unlock",
-        "default_entity_id": "button.sc_cmd_ship_doors_unlock",
-        "name": "Unlock All Doors",
-        "icon": "mdi:lock-open-variant",
-        "device": "active_ship",
-        "command_topic": "starcitizen/telemetry/command/v_unlock_all_doors",
-        "state_topic": null,
-        "state_template": null,
-        "payload_press": "PRESS",
         "availability_scope": [
           "status",
           "bridge/availability",
@@ -199,7 +72,7 @@
         ]
       }
     },
-    "v_toggle_vtol": {
+    "v_vtol_toggle": {
       "category": "spaceship_movement",
       "holdable": false,
       "hold_ms_min": null,
@@ -213,7 +86,7 @@
         "name": "VTOL",
         "icon": "mdi:helicopter",
         "device": "active_ship",
-        "command_topic": "starcitizen/telemetry/command/v_toggle_vtol",
+        "command_topic": "starcitizen/telemetry/command/v_vtol_toggle",
         "state_topic": "starcitizen/telemetry/ship/state",
         "state_template": "{{ 'ON' if (value_json.flight is mapping and value_json.flight.state is mapping and value_json.flight.state.vtol in ['DEPLOYED', 'DEPLOYING']) else 'OFF' }}",
         "payload_press": null,
@@ -225,13 +98,13 @@
         ]
       }
     },
-    "v_ifcs_toggle_coupled": {
+    "v_ifcs_vector_decoupling_toggle": {
       "category": "spaceship_movement",
       "holdable": false,
       "hold_ms_min": null,
       "hold_ms_max": null,
       "hold_ms_default": null,
-      "description": "Toggle IFCS coupled flight mode",
+      "description": "Toggle IFCS coupled / decoupled flight mode",
       "ha_entity": {
         "domain": "switch",
         "entity_id": "sc_cmd_ship_coupled",
@@ -239,61 +112,9 @@
         "name": "Coupled Mode",
         "icon": "mdi:axis-arrow",
         "device": "active_ship",
-        "command_topic": "starcitizen/telemetry/command/v_ifcs_toggle_coupled",
+        "command_topic": "starcitizen/telemetry/command/v_ifcs_vector_decoupling_toggle",
         "state_topic": "starcitizen/telemetry/ship/state",
-        "state_template": "{{ 'ON' if (value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.ifcs_coupled is mapping and value_json.flight.settings.ifcs_coupled.enabled) else 'OFF' }}",
-        "payload_press": null,
-        "availability_scope": [
-          "status",
-          "bridge/availability",
-          "ship/availability",
-          "actions/availability"
-        ]
-      }
-    },
-    "v_ifcs_toggle_cruise_mode": {
-      "category": "spaceship_movement",
-      "holdable": false,
-      "hold_ms_min": null,
-      "hold_ms_max": null,
-      "hold_ms_default": null,
-      "description": "Toggle IFCS cruise control",
-      "ha_entity": {
-        "domain": "switch",
-        "entity_id": "sc_cmd_ship_cruise",
-        "default_entity_id": "switch.sc_cmd_ship_cruise",
-        "name": "Cruise Mode",
-        "icon": "mdi:speedometer",
-        "device": "active_ship",
-        "command_topic": "starcitizen/telemetry/command/v_ifcs_toggle_cruise_mode",
-        "state_topic": "starcitizen/telemetry/ship/state",
-        "state_template": "{{ 'ON' if (value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.ifcs_cruise_mode is mapping and value_json.flight.settings.ifcs_cruise_mode.enabled) else 'OFF' }}",
-        "payload_press": null,
-        "availability_scope": [
-          "status",
-          "bridge/availability",
-          "ship/availability",
-          "actions/availability"
-        ]
-      }
-    },
-    "v_ifcs_toggle_speed_limiter": {
-      "category": "spaceship_movement",
-      "holdable": false,
-      "hold_ms_min": null,
-      "hold_ms_max": null,
-      "hold_ms_default": null,
-      "description": "Toggle IFCS speed limiter",
-      "ha_entity": {
-        "domain": "switch",
-        "entity_id": "sc_cmd_ship_speed_limiter",
-        "default_entity_id": "switch.sc_cmd_ship_speed_limiter",
-        "name": "Speed Limiter",
-        "icon": "mdi:gauge",
-        "device": "active_ship",
-        "command_topic": "starcitizen/telemetry/command/v_ifcs_toggle_speed_limiter",
-        "state_topic": "starcitizen/telemetry/ship/state",
-        "state_template": "{{ 'ON' if (value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.ifcs_speed_limiter is mapping and value_json.flight.settings.ifcs_speed_limiter.enabled) else 'OFF' }}",
+        "state_template": "{{ 'ON' if (value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.ifcs_coupled is mapping and value_json.flight.settings.ifcs_coupled.active) else 'OFF' }}",
         "payload_press": null,
         "availability_scope": [
           "status",
@@ -319,7 +140,7 @@
         "device": "active_ship",
         "command_topic": "starcitizen/telemetry/command/v_ifcs_toggle_esp",
         "state_topic": "starcitizen/telemetry/ship/state",
-        "state_template": "{{ 'ON' if (value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.ifcs_esp is mapping and value_json.flight.settings.ifcs_esp.enabled) else 'OFF' }}",
+        "state_template": "{{ 'ON' if (value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.ifcs_esp is mapping and value_json.flight.settings.ifcs_esp.active) else 'OFF' }}",
         "payload_press": null,
         "availability_scope": [
           "status",
@@ -329,7 +150,33 @@
         ]
       }
     },
-    "v_ifcs_toggle_gsafe": {
+    "v_ifcs_gravity_compensation_toggle": {
+      "category": "spaceship_movement",
+      "holdable": false,
+      "hold_ms_min": null,
+      "hold_ms_max": null,
+      "hold_ms_default": null,
+      "description": "Toggle IFCS gravity compensation",
+      "ha_entity": {
+        "domain": "switch",
+        "entity_id": "sc_cmd_ship_gravity_comp",
+        "default_entity_id": "switch.sc_cmd_ship_gravity_comp",
+        "name": "Gravity Compensation",
+        "icon": "mdi:earth",
+        "device": "active_ship",
+        "command_topic": "starcitizen/telemetry/command/v_ifcs_gravity_compensation_toggle",
+        "state_topic": "starcitizen/telemetry/ship/state",
+        "state_template": "{{ 'ON' if (value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.ifcs_gravity_compensation is mapping and value_json.flight.settings.ifcs_gravity_compensation.active) else 'OFF' }}",
+        "payload_press": null,
+        "availability_scope": [
+          "status",
+          "bridge/availability",
+          "ship/availability",
+          "actions/availability"
+        ]
+      }
+    },
+    "v_ifcs_toggle_gforce_safety": {
       "category": "spaceship_movement",
       "holdable": false,
       "hold_ms_min": null,
@@ -343,9 +190,9 @@
         "name": "G-Safe",
         "icon": "mdi:shield-check",
         "device": "active_ship",
-        "command_topic": "starcitizen/telemetry/command/v_ifcs_toggle_gsafe",
+        "command_topic": "starcitizen/telemetry/command/v_ifcs_toggle_gforce_safety",
         "state_topic": "starcitizen/telemetry/ship/state",
-        "state_template": "{{ 'ON' if (value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.ifcs_g_safe is mapping and value_json.flight.settings.ifcs_g_safe.enabled) else 'OFF' }}",
+        "state_template": "{{ 'ON' if (value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.ifcs_g_safe is mapping and value_json.flight.settings.ifcs_g_safe.active) else 'OFF' }}",
         "payload_press": null,
         "availability_scope": [
           "status",
@@ -355,24 +202,24 @@
         ]
       }
     },
-    "v_toggle_qdrive_engagement": {
-      "category": "spaceship_quantum",
+    "v_ifcs_throttle_swap_mode": {
+      "category": "spaceship_movement",
       "holdable": false,
       "hold_ms_min": null,
       "hold_ms_max": null,
       "hold_ms_default": null,
-      "description": "Engage or disengage quantum drive",
+      "description": "Toggle IFCS cruise control",
       "ha_entity": {
-        "domain": "button",
-        "entity_id": "sc_cmd_ship_quantum_engage",
-        "default_entity_id": "button.sc_cmd_ship_quantum_engage",
-        "name": "Quantum Engage",
-        "icon": "mdi:rocket-launch",
+        "domain": "switch",
+        "entity_id": "sc_cmd_ship_cruise",
+        "default_entity_id": "switch.sc_cmd_ship_cruise",
+        "name": "Cruise Mode",
+        "icon": "mdi:speedometer",
         "device": "active_ship",
-        "command_topic": "starcitizen/telemetry/command/v_toggle_qdrive_engagement",
-        "state_topic": null,
-        "state_template": null,
-        "payload_press": "PRESS",
+        "command_topic": "starcitizen/telemetry/command/v_ifcs_throttle_swap_mode",
+        "state_topic": "starcitizen/telemetry/ship/state",
+        "state_template": "{{ 'ON' if (value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.ifcs_cruise_mode is mapping and value_json.flight.settings.ifcs_cruise_mode.active) else 'OFF' }}",
+        "payload_press": null,
         "availability_scope": [
           "status",
           "bridge/availability",
@@ -381,24 +228,50 @@
         ]
       }
     },
-    "v_invoke_ping": {
-      "category": "spaceship_radar",
-      "holdable": true,
-      "hold_ms_min": 50,
-      "hold_ms_max": 5000,
-      "hold_ms_default": 500,
-      "description": "Emit radar scanning ping (holdable)",
+    "v_ifcs_speed_limiter_toggle": {
+      "category": "spaceship_movement",
+      "holdable": false,
+      "hold_ms_min": null,
+      "hold_ms_max": null,
+      "hold_ms_default": null,
+      "description": "Toggle IFCS speed limiter",
       "ha_entity": {
-        "domain": "button",
-        "entity_id": "sc_cmd_ship_radar_ping",
-        "default_entity_id": "button.sc_cmd_ship_radar_ping",
-        "name": "Radar Ping",
+        "domain": "switch",
+        "entity_id": "sc_cmd_ship_speed_limiter",
+        "default_entity_id": "switch.sc_cmd_ship_speed_limiter",
+        "name": "Speed Limiter",
+        "icon": "mdi:gauge",
+        "device": "active_ship",
+        "command_topic": "starcitizen/telemetry/command/v_ifcs_speed_limiter_toggle",
+        "state_topic": "starcitizen/telemetry/ship/state",
+        "state_template": "{{ 'ON' if (value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.ifcs_speed_limiter is mapping and value_json.flight.settings.ifcs_speed_limiter.active) else 'OFF' }}",
+        "payload_press": null,
+        "availability_scope": [
+          "status",
+          "bridge/availability",
+          "ship/availability",
+          "actions/availability"
+        ]
+      }
+    },
+    "v_ifcs_proximity_assist_toggle": {
+      "category": "spaceship_movement",
+      "holdable": false,
+      "hold_ms_min": null,
+      "hold_ms_max": null,
+      "hold_ms_default": null,
+      "description": "Toggle IFCS proximity assist",
+      "ha_entity": {
+        "domain": "switch",
+        "entity_id": "sc_cmd_ship_proximity_assist",
+        "default_entity_id": "switch.sc_cmd_ship_proximity_assist",
+        "name": "Proximity Assist",
         "icon": "mdi:radar",
         "device": "active_ship",
-        "command_topic": "starcitizen/telemetry/command/v_invoke_ping",
-        "state_topic": null,
-        "state_template": null,
-        "payload_press": "PRESS",
+        "command_topic": "starcitizen/telemetry/command/v_ifcs_proximity_assist_toggle",
+        "state_topic": "starcitizen/telemetry/ship/state",
+        "state_template": "{{ 'ON' if (value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.ifcs_proximity_assist is mapping and value_json.flight.settings.ifcs_proximity_assist.active) else 'OFF' }}",
+        "payload_press": null,
         "availability_scope": [
           "status",
           "bridge/availability",
@@ -407,24 +280,50 @@
         ]
       }
     },
-    "v_power_toggle_all": {
-      "category": "spaceship_power",
+    "v_ifcs_stability_toggle": {
+      "category": "spaceship_movement",
       "holdable": false,
       "hold_ms_min": null,
       "hold_ms_max": null,
       "hold_ms_default": null,
-      "description": "Toggle main ship power (button because VehiclePowerState has 9 independent booleans)",
+      "description": "Toggle IFCS stability assist",
       "ha_entity": {
-        "domain": "button",
-        "entity_id": "sc_cmd_ship_power_all",
-        "default_entity_id": "button.sc_cmd_ship_power_all",
-        "name": "Toggle All Power",
-        "icon": "mdi:power",
+        "domain": "switch",
+        "entity_id": "sc_cmd_ship_stability",
+        "default_entity_id": "switch.sc_cmd_ship_stability",
+        "name": "Stability Assist",
+        "icon": "mdi:scale-balance",
         "device": "active_ship",
-        "command_topic": "starcitizen/telemetry/command/v_power_toggle_all",
-        "state_topic": null,
-        "state_template": null,
-        "payload_press": "PRESS",
+        "command_topic": "starcitizen/telemetry/command/v_ifcs_stability_toggle",
+        "state_topic": "starcitizen/telemetry/ship/state",
+        "state_template": "{{ 'ON' if (value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.ifcs_stability is mapping and value_json.flight.settings.ifcs_stability.active) else 'OFF' }}",
+        "payload_press": null,
+        "availability_scope": [
+          "status",
+          "bridge/availability",
+          "ship/availability",
+          "actions/availability"
+        ]
+      }
+    },
+    "v_ifcs_wind_compensation_toggle": {
+      "category": "spaceship_movement",
+      "holdable": false,
+      "hold_ms_min": null,
+      "hold_ms_max": null,
+      "hold_ms_default": null,
+      "description": "Toggle IFCS wind compensation",
+      "ha_entity": {
+        "domain": "switch",
+        "entity_id": "sc_cmd_ship_wind_comp",
+        "default_entity_id": "switch.sc_cmd_ship_wind_comp",
+        "name": "Wind Compensation",
+        "icon": "mdi:weather-windy",
+        "device": "active_ship",
+        "command_topic": "starcitizen/telemetry/command/v_ifcs_wind_compensation_toggle",
+        "state_topic": "starcitizen/telemetry/ship/state",
+        "state_template": "{{ 'ON' if (value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.ifcs_wind_compensation is mapping and value_json.flight.settings.ifcs_wind_compensation.active) else 'OFF' }}",
+        "payload_press": null,
         "availability_scope": [
           "status",
           "bridge/availability",
@@ -511,24 +410,24 @@
         ]
       }
     },
-    "v_master_mode_cycle": {
-      "category": "spaceship_movement",
+    "v_toggle_all_doors": {
+      "category": "spaceship_general",
       "holdable": false,
       "hold_ms_min": null,
       "hold_ms_max": null,
       "hold_ms_default": null,
-      "description": "Cycle ship master mode (SCM / NAV)",
+      "description": "Toggle all exterior ship doors open or closed",
       "ha_entity": {
-        "domain": "button",
-        "entity_id": "sc_cmd_ship_master_mode_cycle",
-        "default_entity_id": "button.sc_cmd_ship_master_mode_cycle",
-        "name": "Cycle Master Mode",
-        "icon": "mdi:swap-horizontal-bold",
+        "domain": "switch",
+        "entity_id": "sc_cmd_ship_doors",
+        "default_entity_id": "switch.sc_cmd_ship_doors",
+        "name": "Ship Doors",
+        "icon": "mdi:door-open",
         "device": "active_ship",
-        "command_topic": "starcitizen/telemetry/command/v_master_mode_cycle",
-        "state_topic": null,
-        "state_template": null,
-        "payload_press": "PRESS",
+        "command_topic": "starcitizen/telemetry/command/v_toggle_all_doors",
+        "state_topic": "starcitizen/telemetry/ship/state",
+        "state_template": "{{ 'ON' if (value_json.doors is mapping and value_json.doors.open_state == 'OPENED') else 'OFF' }}",
+        "payload_press": null,
         "availability_scope": [
           "status",
           "bridge/availability",
@@ -537,24 +436,24 @@
         ]
       }
     },
-    "v_weapon_countermeasure_decoy_launch": {
-      "category": "spaceship_movement",
+    "v_toggle_all_doorlocks": {
+      "category": "spaceship_general",
       "holdable": false,
       "hold_ms_min": null,
       "hold_ms_max": null,
       "hold_ms_default": null,
-      "description": "Launch decoy countermeasure",
+      "description": "Toggle all ship door locks locked or unlocked",
       "ha_entity": {
-        "domain": "button",
-        "entity_id": "sc_cmd_ship_decoy",
-        "default_entity_id": "button.sc_cmd_ship_decoy",
-        "name": "Launch Decoy",
-        "icon": "mdi:flare",
+        "domain": "switch",
+        "entity_id": "sc_cmd_ship_door_locks",
+        "default_entity_id": "switch.sc_cmd_ship_door_locks",
+        "name": "Ship Door Locks",
+        "icon": "mdi:lock",
         "device": "active_ship",
-        "command_topic": "starcitizen/telemetry/command/v_weapon_countermeasure_decoy_launch",
-        "state_topic": null,
-        "state_template": null,
-        "payload_press": "PRESS",
+        "command_topic": "starcitizen/telemetry/command/v_toggle_all_doorlocks",
+        "state_topic": "starcitizen/telemetry/ship/state",
+        "state_template": "{{ 'ON' if (value_json.doors is mapping and value_json.doors.lock_state == 'LOCKED') else 'OFF' }}",
+        "payload_press": null,
         "availability_scope": [
           "status",
           "bridge/availability",
@@ -563,47 +462,125 @@
         ]
       }
     },
-    "v_weapon_countermeasure_noise_launch": {
-      "category": "spaceship_movement",
-      "holdable": false,
-      "hold_ms_min": null,
-      "hold_ms_max": null,
-      "hold_ms_default": null,
-      "description": "Launch noise countermeasure",
-      "ha_entity": {
-        "domain": "button",
-        "entity_id": "sc_cmd_ship_noise",
-        "default_entity_id": "button.sc_cmd_ship_noise",
-        "name": "Launch Noise",
-        "icon": "mdi:blur",
-        "device": "active_ship",
-        "command_topic": "starcitizen/telemetry/command/v_weapon_countermeasure_noise_launch",
-        "state_topic": null,
-        "state_template": null,
-        "payload_press": "PRESS",
-        "availability_scope": [
-          "status",
-          "bridge/availability",
-          "ship/availability",
-          "actions/availability"
-        ]
-      }
-    },
-    "v_exit_seat": {
+    "v_light_amplification_toggle": {
       "category": "seat_general",
       "holdable": false,
       "hold_ms_min": null,
       "hold_ms_max": null,
       "hold_ms_default": null,
-      "description": "Exit current seat safely",
+      "description": "Toggle cockpit or turret light amplification (night vision)",
+      "ha_entity": {
+        "domain": "switch",
+        "entity_id": "sc_cmd_ship_light_amp",
+        "default_entity_id": "switch.sc_cmd_ship_light_amp",
+        "name": "Light Amplification",
+        "icon": "mdi:brightness-6",
+        "device": "active_ship",
+        "command_topic": "starcitizen/telemetry/command/v_light_amplification_toggle",
+        "state_topic": "starcitizen/telemetry/ship/state",
+        "state_template": "{{ 'ON' if (value_json.flight is mapping and value_json.flight.settings is mapping and value_json.flight.settings.flight_light_amplification) else 'OFF' }}",
+        "payload_press": null,
+        "availability_scope": [
+          "status",
+          "bridge/availability",
+          "ship/availability",
+          "actions/availability"
+        ]
+      }
+    },
+    "v_power_toggle": {
+      "category": "spaceship_power",
+      "holdable": false,
+      "hold_ms_min": null,
+      "hold_ms_max": null,
+      "hold_ms_default": null,
+      "description": "Toggle main ship power across all subsystems",
       "ha_entity": {
         "domain": "button",
-        "entity_id": "sc_cmd_pilot_exit_seat",
-        "default_entity_id": "button.sc_cmd_pilot_exit_seat",
-        "name": "Exit Seat",
-        "icon": "mdi:seat-recline-normal",
+        "entity_id": "sc_cmd_ship_power_all",
+        "default_entity_id": "button.sc_cmd_ship_power_all",
+        "name": "Toggle All Power",
+        "icon": "mdi:power",
+        "device": "active_ship",
+        "command_topic": "starcitizen/telemetry/command/v_power_toggle",
+        "state_topic": null,
+        "state_template": null,
+        "payload_press": "PRESS",
+        "availability_scope": [
+          "status",
+          "bridge/availability",
+          "ship/availability",
+          "actions/availability"
+        ]
+      }
+    },
+    "v_master_mode_set_scm": {
+      "category": "spaceship_movement",
+      "holdable": false,
+      "hold_ms_min": null,
+      "hold_ms_max": null,
+      "hold_ms_default": null,
+      "description": "Switch ship master mode to SCM",
+      "ha_entity": {
+        "domain": "button",
+        "entity_id": "sc_cmd_ship_master_mode_scm",
+        "default_entity_id": "button.sc_cmd_ship_master_mode_scm",
+        "name": "Master Mode SCM",
+        "icon": "mdi:shield-airplane",
+        "device": "active_ship",
+        "command_topic": "starcitizen/telemetry/command/v_master_mode_set_scm",
+        "state_topic": null,
+        "state_template": null,
+        "payload_press": "PRESS",
+        "availability_scope": [
+          "status",
+          "bridge/availability",
+          "ship/availability",
+          "actions/availability"
+        ]
+      }
+    },
+    "v_master_mode_set_stealth": {
+      "category": "spaceship_movement",
+      "holdable": false,
+      "hold_ms_min": null,
+      "hold_ms_max": null,
+      "hold_ms_default": null,
+      "description": "Switch ship master mode to Stealth",
+      "ha_entity": {
+        "domain": "button",
+        "entity_id": "sc_cmd_ship_master_mode_stealth",
+        "default_entity_id": "button.sc_cmd_ship_master_mode_stealth",
+        "name": "Master Mode Stealth",
+        "icon": "mdi:eye-off-outline",
+        "device": "active_ship",
+        "command_topic": "starcitizen/telemetry/command/v_master_mode_set_stealth",
+        "state_topic": null,
+        "state_template": null,
+        "payload_press": "PRESS",
+        "availability_scope": [
+          "status",
+          "bridge/availability",
+          "ship/availability",
+          "actions/availability"
+        ]
+      }
+    },
+    "v_operator_mode_cycle_forward": {
+      "category": "seat_general",
+      "holdable": false,
+      "hold_ms_min": null,
+      "hold_ms_max": null,
+      "hold_ms_default": null,
+      "description": "Cycle seat operator mode forward",
+      "ha_entity": {
+        "domain": "button",
+        "entity_id": "sc_cmd_pilot_operator_mode_cycle",
+        "default_entity_id": "button.sc_cmd_pilot_operator_mode_cycle",
+        "name": "Cycle Operator Mode",
+        "icon": "mdi:swap-horizontal-bold",
         "device": "pilot",
-        "command_topic": "starcitizen/telemetry/command/v_exit_seat",
+        "command_topic": "starcitizen/telemetry/command/v_operator_mode_cycle_forward",
         "state_topic": null,
         "state_template": null,
         "payload_press": "PRESS",
@@ -611,6 +588,110 @@
           "status",
           "bridge/availability",
           "pilot/availability",
+          "actions/availability"
+        ]
+      }
+    },
+    "v_ifcs_reset_gmeter_max": {
+      "category": "spaceship_movement",
+      "holdable": false,
+      "hold_ms_min": null,
+      "hold_ms_max": null,
+      "hold_ms_default": null,
+      "description": "Reset peak G-force meter reading",
+      "ha_entity": {
+        "domain": "button",
+        "entity_id": "sc_cmd_ship_reset_gmeter",
+        "default_entity_id": "button.sc_cmd_ship_reset_gmeter",
+        "name": "Reset Peak G-Meter",
+        "icon": "mdi:restart",
+        "device": "active_ship",
+        "command_topic": "starcitizen/telemetry/command/v_ifcs_reset_gmeter_max",
+        "state_topic": null,
+        "state_template": null,
+        "payload_press": "PRESS",
+        "availability_scope": [
+          "status",
+          "bridge/availability",
+          "ship/availability",
+          "actions/availability"
+        ]
+      }
+    },
+    "v_invoke_ping": {
+      "category": "spaceship_radar",
+      "holdable": true,
+      "hold_ms_min": 50,
+      "hold_ms_max": 5000,
+      "hold_ms_default": 500,
+      "description": "Emit radar scanning ping (holdable)",
+      "ha_entity": {
+        "domain": "button",
+        "entity_id": "sc_cmd_ship_radar_ping",
+        "default_entity_id": "button.sc_cmd_ship_radar_ping",
+        "name": "Radar Ping",
+        "icon": "mdi:radar",
+        "device": "active_ship",
+        "command_topic": "starcitizen/telemetry/command/v_invoke_ping",
+        "state_topic": null,
+        "state_template": null,
+        "payload_press": "PRESS",
+        "availability_scope": [
+          "status",
+          "bridge/availability",
+          "ship/availability",
+          "actions/availability"
+        ]
+      }
+    },
+    "v_transform_deploy": {
+      "category": "spaceship_movement",
+      "holdable": false,
+      "hold_ms_min": null,
+      "hold_ms_max": null,
+      "hold_ms_default": null,
+      "description": "Deploy ship hull transformation",
+      "ha_entity": {
+        "domain": "button",
+        "entity_id": "sc_cmd_ship_transform_deploy",
+        "default_entity_id": "button.sc_cmd_ship_transform_deploy",
+        "name": "Deploy Transformation",
+        "icon": "mdi:unfold-more-horizontal",
+        "device": "active_ship",
+        "command_topic": "starcitizen/telemetry/command/v_transform_deploy",
+        "state_topic": null,
+        "state_template": null,
+        "payload_press": "PRESS",
+        "availability_scope": [
+          "status",
+          "bridge/availability",
+          "ship/availability",
+          "actions/availability"
+        ]
+      }
+    },
+    "v_transform_retract": {
+      "category": "spaceship_movement",
+      "holdable": false,
+      "hold_ms_min": null,
+      "hold_ms_max": null,
+      "hold_ms_default": null,
+      "description": "Retract ship hull transformation",
+      "ha_entity": {
+        "domain": "button",
+        "entity_id": "sc_cmd_ship_transform_retract",
+        "default_entity_id": "button.sc_cmd_ship_transform_retract",
+        "name": "Retract Transformation",
+        "icon": "mdi:unfold-less-horizontal",
+        "device": "active_ship",
+        "command_topic": "starcitizen/telemetry/command/v_transform_retract",
+        "state_topic": null,
+        "state_template": null,
+        "payload_press": "PRESS",
+        "availability_scope": [
+          "status",
+          "bridge/availability",
+          "ship/availability",
           "actions/availability"
         ]
       }

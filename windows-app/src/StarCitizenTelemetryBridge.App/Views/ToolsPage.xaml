@@ -49,6 +49,23 @@
 
             <ui:CardControl
                 Margin="0,0,0,8"
+                Icon="{ui:SymbolIcon Person24}"
+                ToolTip="Disabled by default for privacy. Enable to send your Star Citizen player handle to Home Assistant.">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Expose Player Handle" TextWrapping="Wrap" />
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="Disabled by default for privacy. Enable to send your Star Citizen player handle to Home Assistant."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch IsChecked="{Binding ExposePlayerName, Mode=TwoWay}" />
+            </ui:CardControl>
+
+            <ui:CardControl
+                Margin="0,0,0,8"
                 Icon="{ui:SymbolIcon Tag24}"
                 ToolTip="Removes long numeric server IDs from ship and weapon names (e.g. ANVL_Arrow_123456789 -> ANVL_Arrow).">
                 <ui:CardControl.Header>
@@ -105,7 +122,7 @@
                         Margin="0,0,12,0"
                         ItemsSource="{Binding MockScenarios}"
                         SelectedItem="{Binding MockScenario, Mode=TwoWay}"
-                        ToolTip="Choose synthetic scenario (5x_cycle, 4x_cycle, on_foot, vitals_alert, high_rate)." />
+                        ToolTip="Choose synthetic scenario (flight_cycle, on_foot, vitals_alert, high_rate)." />
                     <ui:ToggleSwitch IsChecked="{Binding MockMode, Mode=TwoWay}" />
                 </StackPanel>
             </ui:CardControl>

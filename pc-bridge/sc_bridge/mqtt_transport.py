@@ -14,7 +14,7 @@ from typing import Any, Awaitable, Callable, Iterable
 
 import paho.mqtt.client as mqtt
 
-from . import __version__
+from . import SDK_VERSION, __version__
 from .allowlist import ActionAllowlist, ActionRateLimiter, MQTT_SEGMENT_RE, resolve_contract_dir
 from .discovery import TOPIC_PREFIX, build_discovery_configs
 from .ws_transport import utc_iso_now
@@ -55,7 +55,7 @@ def _switch_current_state(action_name: str, ship_state: dict[str, Any] | None) -
         return bool(val) if isinstance(val, bool) else None
 
     flight = ship_state.get("flight")
-    if action_name in ("v_toggle_landing_system", "v_toggle_vtol"):
+    if action_name in ("v_toggle_landing_system", "v_vtol_toggle"):
         if not isinstance(flight, dict):
             return None
         fstate = flight.get("state")
@@ -65,12 +65,35 @@ def _switch_current_state(action_name: str, ship_state: dict[str, Any] | None) -
         dep = fstate.get(key)
         return (dep in ("DEPLOYED", "DEPLOYING")) if dep is not None else None
 
+    if action_name in ("v_toggle_all_doors", "v_toggle_all_doorlocks"):
+        doors = ship_state.get("doors")
+        if not isinstance(doors, dict):
+            return None
+        if action_name == "v_toggle_all_doors":
+            val = doors.get("open_state")
+            return (val == "OPENED") if val is not None else None
+        val = doors.get("lock_state")
+        return (val == "LOCKED") if val is not None else None
+
+    if action_name == "v_light_amplification_toggle":
+        if not isinstance(flight, dict):
+            return None
+        fsettings = flight.get("settings")
+        if not isinstance(fsettings, dict):
+            return None
+        val = fsettings.get("flight_light_amplification")
+        return bool(val) if isinstance(val, bool) else None
+
     ifcs_map = {
-        "v_ifcs_toggle_coupled": "ifcs_coupled",
-        "v_ifcs_toggle_cruise_mode": "ifcs_cruise_mode",
-        "v_ifcs_toggle_speed_limiter": "ifcs_speed_limiter",
+        "v_ifcs_vector_decoupling_toggle": "ifcs_coupled",
+        "v_ifcs_throttle_swap_mode": "ifcs_cruise_mode",
+        "v_ifcs_speed_limiter_toggle": "ifcs_speed_limiter",
         "v_ifcs_toggle_esp": "ifcs_esp",
-        "v_ifcs_toggle_gsafe": "ifcs_g_safe",
+        "v_ifcs_toggle_gforce_safety": "ifcs_g_safe",
+        "v_ifcs_gravity_compensation_toggle": "ifcs_gravity_compensation",
+        "v_ifcs_proximity_assist_toggle": "ifcs_proximity_assist",
+        "v_ifcs_stability_toggle": "ifcs_stability",
+        "v_ifcs_wind_compensation_toggle": "ifcs_wind_compensation",
     }
     if action_name in ifcs_map:
         if not isinstance(flight, dict):
@@ -81,6 +104,9 @@ def _switch_current_state(action_name: str, ship_state: dict[str, Any] | None) -
         sub = fsettings.get(ifcs_map[action_name])
         if not isinstance(sub, dict):
             return None
+        active = sub.get("active")
+        if isinstance(active, bool):
+            return active
         enabled = sub.get("enabled")
         return bool(enabled) if isinstance(enabled, bool) else None
 
@@ -187,7 +213,9 @@ class MqttTransport:
         self._last_availability: dict[str, str] = {}
         self._frame_times: list[float] = []
         self._game_connected = False
-        self._patch_mode = "unknown"
+        self._patch_mode = "5.0"
+        self._connection_state = "disconnected"
+        self._sdk_version = SDK_VERSION
         self._actions_supported = False
 
         factory = client_factory or mqtt.Client
@@ -364,7 +392,9 @@ class MqttTransport:
                 self._publish(topic, cfg, qos=1, retain=True)
 
     def publish_status(self, status_payload: dict[str, Any]) -> None:
-        patch_mode = str(status_payload.get("patch_mode", "unknown"))
+        patch_mode = str(status_payload.get("patch_mode", "5.0"))
+        connection_state = str(status_payload.get("connection_state", "waiting_for_game"))
+        sdk_version = str(status_payload.get("sdk_version", SDK_VERSION))
         actions_supported = bool(status_payload.get("actions_supported", False))
         game_connected = bool(status_payload.get("game_connected", False))
         game_spawned = bool(status_payload.get("game_spawned", False))
@@ -372,6 +402,8 @@ class MqttTransport:
         with self._lock:
             self._game_connected = game_connected
             self._patch_mode = patch_mode
+            self._connection_state = connection_state
+            self._sdk_version = sdk_version
             self._actions_supported = actions_supported
             if not game_connected or not game_spawned:
                 self._latest_ship_state = None
@@ -379,7 +411,7 @@ class MqttTransport:
         self._publish_availability("bridge/availability", "online")
         self._publish_availability(
             "actions/availability",
-            "online" if (game_connected and patch_mode == "5.x" and actions_supported) else "offline",
+            "online" if (game_connected and actions_supported) else "offline",
         )
         if not game_connected or not game_spawned:
             self._publish_availability("ship/availability", "offline")
@@ -389,6 +421,8 @@ class MqttTransport:
             "connected": game_connected,
             "game_connected": game_connected,
             "patch_mode": patch_mode,
+            "connection_state": connection_state,
+            "sdk_version": sdk_version,
             "actions_supported": actions_supported,
             "source_mode": status_payload.get("source_mode", "live"),
             "game_spawned": game_spawned,
@@ -413,18 +447,22 @@ class MqttTransport:
         actions_supported: bool,
         game_connected: bool = True,
     ) -> None:
-        patch_mode = str(payload.get("patch_mode", "unknown"))
+        patch_mode = str(payload.get("patch_mode", "5.0"))
         game_spawned = bool(payload.get("game_spawned", False))
+        sdk_version = str(payload.get("sdk_version") or self._sdk_version)
 
         with self._lock:
             self._frame_times.append(time.monotonic())
             self._game_connected = game_connected
             self._patch_mode = patch_mode
+            self._connection_state = "connected" if game_connected else "waiting_for_game"
+            self._sdk_version = sdk_version
             self._actions_supported = actions_supported
 
         vehicle = payload.get("vehicle")
         vstate = (vehicle or {}).get("state") if isinstance(vehicle, dict) else None
         actor = payload.get("actor")
+        game_frame = payload.get("game")
 
         self._publish_availability("bridge/availability", "online")
         self._publish_availability(
@@ -437,7 +475,7 @@ class MqttTransport:
         )
         self._publish_availability(
             "actions/availability",
-            "online" if (game_connected and patch_mode == "5.x" and actions_supported) else "offline",
+            "online" if (game_connected and actions_supported) else "offline",
         )
 
         self._publish(
@@ -446,6 +484,8 @@ class MqttTransport:
                 "connected": game_connected,
                 "game_connected": game_connected,
                 "patch_mode": patch_mode,
+                "connection_state": "connected" if game_connected else "waiting_for_game",
+                "sdk_version": sdk_version,
                 "actions_supported": actions_supported,
                 "source_mode": payload.get("source_mode", "live"),
                 "game_spawned": game_spawned,
@@ -455,6 +495,9 @@ class MqttTransport:
             qos=1,
             retain=True,
         )
+
+        if isinstance(game_frame, dict):
+            self._publish(f"{TOPIC_PREFIX}/game/state", game_frame, qos=0, retain=True)
 
         if game_spawned and vstate is not None:
             ship_state_payload = _strip_instruments_from_ship_state(vstate)

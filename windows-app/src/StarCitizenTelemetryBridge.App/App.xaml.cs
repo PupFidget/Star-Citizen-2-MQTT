@@ -28,9 +28,9 @@ public partial class App : Application
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        var logPath = WriteRedactedCrashLog("UI DispatcherUnhandledException", e.Exception);
+        _ = WriteRedactedCrashLog("UI DispatcherUnhandledException", e.Exception);
         MessageBox.Show(
-            $"An unexpected error occurred:\n{PrivacyScrubber.Scrub(e.Exception.Message, GetActiveSecrets(), scrubLanIps: true)}\n\nDetails were saved to:\n{logPath}",
+            $"An unexpected error occurred:\n{PrivacyScrubber.Scrub(e.Exception.Message, GetActiveSecrets(), scrubLanIps: true)}\n\nDetails were saved to:\n%APPDATA%\\StarCitizenTelemetryBridge\\crash.log",
             "Star Citizen 2 MQTT (SC2M) Error",
             MessageBoxButton.OK,
             MessageBoxImage.Error);

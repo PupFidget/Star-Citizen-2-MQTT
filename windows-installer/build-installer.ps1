@@ -5,7 +5,7 @@
 [CmdletBinding()]
 param(
     [Parameter()]
-    [string]$Version = "1.0.0",
+    [string]$Version = "2.0.0",
 
     [Parameter()]
     [switch]$SkipProtoCodegen
@@ -75,11 +75,20 @@ $StagedBridgeDir = Join-Path $StagingDir "bridge"
 New-Item -ItemType Directory -Path $StagedBridgeDir -Force | Out-Null
 Copy-Item -Path (Join-Path $WorkerDist "*") -Destination $StagedBridgeDir -Recurse -Force
 
+$StagedLicensesDir = Join-Path $StagingDir "licenses"
+New-Item -ItemType Directory -Path $StagedLicensesDir -Force | Out-Null
+Copy-Item -Path (Join-Path $RepoRoot "NOTICE") -Destination $StagedLicensesDir -Force
+Copy-Item -Path (Join-Path $RepoRoot "THIRD_PARTY_LICENSES.md") -Destination $StagedLicensesDir -Force
+Copy-Item -Path (Join-Path $RepoRoot "LICENSES\LicenseRef-StarCitizen-Developer-Terms.txt") -Destination $StagedLicensesDir -Force
+
 $RequiredFiles = @(
     (Join-Path $StagingDir "StarCitizenTelemetryBridge.exe"),
     (Join-Path $StagingDir "bridge\sc-bridge-worker.exe"),
     (Join-Path $StagingDir "contract\entity_catalog.json"),
-    (Join-Path $StagingDir "contract\actions_allowlist.json")
+    (Join-Path $StagingDir "contract\actions_allowlist.json"),
+    (Join-Path $StagedLicensesDir "NOTICE"),
+    (Join-Path $StagedLicensesDir "THIRD_PARTY_LICENSES.md"),
+    (Join-Path $StagedLicensesDir "LicenseRef-StarCitizen-Developer-Terms.txt")
 )
 foreach ($req in $RequiredFiles) {
     if (-not (Test-Path $req)) {

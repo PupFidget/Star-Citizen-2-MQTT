@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-_DEFAULT_DENYLIST_PATTERNS = (r"(?:^|_)(self_destruct|eject)(?:_|$)",)
+_DEFAULT_DENYLIST_PATTERNS = (r"(?:^|_)(self_destruct|eject|attack[0-9]*|fire_weapon)(?:_|$)",)
 MQTT_SEGMENT_RE = re.compile(r"^[a-z0-9_]+$")
 
 
@@ -230,7 +230,7 @@ class ActionAllowlist:
         hold_ms: Any = None,
         *,
         game_connected: bool = True,
-        patch_mode: str = "5.x",
+        patch_mode: str = "5.0",
         actions_supported: bool = True,
         runtime_actions: Iterable[str] | None = None,
         disabled_controls: Iterable[str] | None = None,
@@ -337,13 +337,13 @@ class ActionAllowlist:
                 hold_ms=resolved_hold_ms,
             )
 
-        if patch_mode != "5.x" or not actions_supported:
+        if not actions_supported:
             return AllowlistDecision(
                 accepted=False,
-                status="UNSUPPORTED_PATCH_MODE",
+                status="ACTIONS_DISABLED",
                 message=(
-                    f"Game actions unavailable in patch_mode='{patch_mode}' "
-                    f"(actions_supported={actions_supported})"
+                    "Game telemetry actions are unavailable. Enable Game Telemetry Actions "
+                    "in Star Citizen Options > Comms, FOIP, VR & Head Tracking."
                 ),
                 action_name=normalized_name,
                 hold_ms=resolved_hold_ms,

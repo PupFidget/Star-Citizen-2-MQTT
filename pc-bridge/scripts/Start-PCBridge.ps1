@@ -35,9 +35,9 @@ $VenvPython = Join-Path $VenvDir "Scripts\python.exe"
 $RequirementsFile = Join-Path $BridgeDir "requirements.txt"
 $InstallStamp = Join-Path $VenvDir ".requirements.installed"
 $GeneratorScript = Join-Path $ScriptDir "generate_proto.py"
-$ProtoGenDir = Join-Path $BridgeDir "sc_bridge\proto_gen"
-$Pb2File = Join-Path $ProtoGenDir "sc_telemetry_v1_pb2.py"
-$Pb2GrpcFile = Join-Path $ProtoGenDir "sc_telemetry_v1_pb2_grpc.py"
+$ProtoGenDir = Join-Path $BridgeDir "sc_bridge\proto_gen\sc\game\telemetry\v1"
+$Pb2File = Join-Path $ProtoGenDir "types_pb2.py"
+$Pb2GrpcFile = Join-Path $ProtoGenDir "api_pb2_grpc.py"
 
 function Import-DotEnvFile {
     param([string]$PathToEnv)

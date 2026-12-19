@@ -1,4 +1,5 @@
-"""Star Citizen Local Telemetry PC Bridge."""
+"""Star Citizen 2 MQTT (SC2M) PC telemetry bridge (Star Citizen 5.0 LIVE, SDK sc-5.0.4)."""
 
-__version__ = "1.0.0"
-__all__ = ["__version__"]
+__version__ = "2.0.0"
+SDK_VERSION = "sc-5.0.4"
+PATCH_MODE = "5.0"

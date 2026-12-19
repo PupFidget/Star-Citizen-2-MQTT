@@ -22,10 +22,10 @@ views:
         show_state: true
         icon: mdi:airplane-landing
       - type: entity
-        entity: sensor.sc_bridge_patch_mode
+        entity: sensor.sc_bridge_connection_state
         show_name: true
         show_state: true
-        icon: mdi:tag
+        icon: mdi:lan-connect
     sections:
       - type: grid
         cards:
@@ -42,7 +42,7 @@ views:
             grid_options:
               columns: 6
           - type: shortcut
-            label: 5.0 Controls
+            label: Controls
             icon: mdi:tune
             tap_action:
               action: navigate
@@ -183,7 +183,7 @@ views:
               rows: 3
           - type: gauge
             entity: sensor.sc_ship_shields_level
-            name: Shields (5.x)
+            name: Shields
             min: 0
             max: 100
             severity:
@@ -195,7 +195,7 @@ views:
               rows: 3
           - type: gauge
             entity: sensor.sc_ship_health
-            name: Hull Health (5.x)
+            name: Hull Health
             min: 0
             max: 100
             severity:
@@ -205,6 +205,66 @@ views:
             grid_options:
               columns: 6
               rows: 3
+          - type: tile
+            entity: sensor.sc_ship_shield_front
+            name: Front Shield
+            icon: mdi:shield-half-full
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_shield_back
+            name: Back Shield
+            icon: mdi:shield-half-full
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_shield_left
+            name: Left Shield
+            icon: mdi:shield-half-full
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_shield_right
+            name: Right Shield
+            icon: mdi:shield-half-full
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_qt_state
+            name: QT State
+            icon: mdi:transit-connection-variant
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_qt_destination
+            name: QT Destination
+            icon: mdi:map-marker-distance
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_qt_spool
+            name: QT Spool
+            icon: mdi:atom
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_qt_calibration
+            name: QT Calibration
+            icon: mdi:crosshairs-gps
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_qt_eta
+            name: QT ETA
+            icon: mdi:timer-outline
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_qt_remaining_distance
+            name: QT Distance Left
+            icon: mdi:map-marker-path
+            grid_options:
+              columns: 6
           - type: tile
             entity: sensor.sc_ship_boost_reserves
             name: Boost Reserves
@@ -693,7 +753,7 @@ views:
             grid_options:
               columns: 6
           - type: shortcut
-            label: 5.0 Controls
+            label: Controls
             icon: mdi:tune
             tap_action:
               action: navigate
@@ -722,6 +782,54 @@ views:
             entity: sensor.sc_pilot_uec_balance
             name: aUEC Balance
             icon: mdi:cash
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_pilot_operator_mode
+            name: Operator Mode
+            icon: mdi:gamepad-variant
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_pilot_star_system
+            name: Star System
+            icon: mdi:orbit
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_pilot_location
+            name: Location
+            icon: mdi:map-marker
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_pilot_jurisdiction
+            name: Jurisdiction
+            icon: mdi:scale-balance
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: binary_sensor.sc_pilot_armistice_zone
+            name: Armistice Zone
+            icon: mdi:shield-lock-outline
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_pilot_crime_stat
+            name: CrimeStat
+            icon: mdi:alert-decagram
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_pilot_tracked_contract
+            name: Tracked Contract
+            icon: mdi:clipboard-text
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_pilot_contract_objective
+            name: Contract Objective
+            icon: mdi:checkbox-marked-circle-outline
             grid_options:
               columns: 6
           - type: tile
@@ -865,7 +973,7 @@ views:
               columns: full
               rows: 4
 
-  - title: 5.0 Controls & Diagnostics
+  - title: Controls & Diagnostics
     path: controls-diagnostics
     icon: mdi:tune
     type: sections
@@ -882,7 +990,7 @@ views:
         show_state: true
         icon: mdi:account-check
       - type: entity
-        entity: sensor.sc_bridge_patch_mode
+        entity: sensor.sc_bridge_sdk_version
         show_name: true
         show_state: true
         icon: mdi:tag
@@ -890,7 +998,7 @@ views:
       - type: grid
         cards:
           - type: heading
-            heading: Ship Toggle Controls (5.0)
+            heading: Ship Toggle Controls
             heading_style: title
             icon: mdi:toggle-switch
           - type: tile
@@ -958,6 +1066,46 @@ views:
             grid_options:
               columns: 6
           - type: tile
+            entity: switch.sc_cmd_ship_gravity_comp
+            name: Gravity Comp
+            icon: mdi:earth
+            features:
+              - type: toggle
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: switch.sc_cmd_ship_proximity_assist
+            name: Proximity Assist
+            icon: mdi:radar
+            features:
+              - type: toggle
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: switch.sc_cmd_ship_stability
+            name: Stability Assist
+            icon: mdi:scale-balance
+            features:
+              - type: toggle
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: switch.sc_cmd_ship_wind_comp
+            name: Wind Comp
+            icon: mdi:weather-windy
+            features:
+              - type: toggle
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: switch.sc_cmd_ship_light_amp
+            name: Light Amp
+            icon: mdi:brightness-6
+            features:
+              - type: toggle
+            grid_options:
+              columns: 6
+          - type: tile
             entity: switch.sc_cmd_ship_power_engines
             name: Engines Power
             icon: mdi:engine
@@ -981,24 +1129,29 @@ views:
               - type: toggle
             grid_options:
               columns: 6
+          - type: tile
+            entity: switch.sc_cmd_ship_doors
+            name: Ship Doors
+            icon: mdi:door-open
+            features:
+              - type: toggle
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: switch.sc_cmd_ship_door_locks
+            name: Ship Door Locks
+            icon: mdi:lock
+            features:
+              - type: toggle
+            grid_options:
+              columns: 6
 
       - type: grid
         cards:
           - type: heading
-            heading: Ship & Door Actions (5.0)
+            heading: Ship Actions
             heading_style: title
             icon: mdi:gesture-tap-button
-          - type: tile
-            entity: button.sc_cmd_ship_flight_ready
-            name: Flight Ready
-            icon: mdi:airplane-takeoff
-            tap_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.sc_cmd_ship_flight_ready
-            grid_options:
-              columns: 6
           - type: tile
             entity: button.sc_cmd_ship_power_all
             name: Toggle All Power
@@ -1011,56 +1164,49 @@ views:
             grid_options:
               columns: 6
           - type: tile
-            entity: button.sc_cmd_ship_doors_open
-            name: Open All Doors
-            icon: mdi:door-open
+            entity: button.sc_cmd_ship_master_mode_scm
+            name: Master Mode SCM
+            icon: mdi:shield-airplane
             tap_action:
               action: perform-action
               perform_action: button.press
               target:
-                entity_id: button.sc_cmd_ship_doors_open
+                entity_id: button.sc_cmd_ship_master_mode_scm
             grid_options:
               columns: 6
           - type: tile
-            entity: button.sc_cmd_ship_doors_close
-            name: Close All Doors
-            icon: mdi:door-closed
+            entity: button.sc_cmd_ship_master_mode_stealth
+            name: Master Mode Stealth
+            icon: mdi:eye-off-outline
             tap_action:
               action: perform-action
               perform_action: button.press
               target:
-                entity_id: button.sc_cmd_ship_doors_close
+                entity_id: button.sc_cmd_ship_master_mode_stealth
             grid_options:
               columns: 6
           - type: tile
-            entity: button.sc_cmd_ship_doors_lock
-            name: Lock All Doors
-            icon: mdi:lock
+            entity: button.sc_cmd_pilot_operator_mode_cycle
+            name: Cycle Operator Mode
+            icon: mdi:swap-horizontal-bold
             tap_action:
               action: perform-action
               perform_action: button.press
               target:
-                entity_id: button.sc_cmd_ship_doors_lock
+                entity_id: button.sc_cmd_pilot_operator_mode_cycle
             grid_options:
               columns: 6
           - type: tile
-            entity: button.sc_cmd_ship_doors_unlock
-            name: Unlock All Doors
-            icon: mdi:lock-open-variant
+            entity: button.sc_cmd_ship_reset_gmeter
+            name: Reset Peak G-Meter
+            icon: mdi:restart
             tap_action:
               action: perform-action
               perform_action: button.press
               target:
-                entity_id: button.sc_cmd_ship_doors_unlock
+                entity_id: button.sc_cmd_ship_reset_gmeter
             grid_options:
               columns: 6
-
-      - type: grid
-        cards:
-          - type: heading
-            heading: Tactical, Quantum & Seat Actions
-            heading_style: title
-            icon: mdi:rocket-launch
           - type: tile
             entity: button.sc_cmd_ship_radar_ping
             name: Radar Ping (500ms)
@@ -1073,67 +1219,32 @@ views:
             grid_options:
               columns: 6
           - type: tile
-            entity: button.sc_cmd_ship_quantum_engage
-            name: Quantum Engage
-            icon: mdi:rocket-launch
+            entity: button.sc_cmd_ship_transform_deploy
+            name: Deploy Transform
+            icon: mdi:unfold-more-horizontal
             tap_action:
               action: perform-action
               perform_action: button.press
               target:
-                entity_id: button.sc_cmd_ship_quantum_engage
+                entity_id: button.sc_cmd_ship_transform_deploy
             grid_options:
               columns: 6
           - type: tile
-            entity: button.sc_cmd_ship_master_mode_cycle
-            name: Cycle Master Mode
-            icon: mdi:swap-horizontal-bold
+            entity: button.sc_cmd_ship_transform_retract
+            name: Retract Transform
+            icon: mdi:unfold-less-horizontal
             tap_action:
               action: perform-action
               perform_action: button.press
               target:
-                entity_id: button.sc_cmd_ship_master_mode_cycle
-            grid_options:
-              columns: 6
-          - type: tile
-            entity: button.sc_cmd_ship_decoy
-            name: Launch Decoy
-            icon: mdi:flare
-            tap_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.sc_cmd_ship_decoy
-            grid_options:
-              columns: 6
-          - type: tile
-            entity: button.sc_cmd_ship_noise
-            name: Launch Noise
-            icon: mdi:blur
-            tap_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.sc_cmd_ship_noise
-            grid_options:
-              columns: 6
-          - type: tile
-            entity: button.sc_cmd_pilot_exit_seat
-            name: Exit Seat
-            icon: mdi:seat-recline-normal
-            tap_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.sc_cmd_pilot_exit_seat
-              confirmation:
-                text: Exit current pilot/crew seat?
+                entity_id: button.sc_cmd_ship_transform_retract
             grid_options:
               columns: 6
 
       - type: grid
         cards:
           - type: heading
-            heading: Bridge Diagnostics & Navigation
+            heading: Game Session & Diagnostics
             heading_style: title
             icon: mdi:heart-pulse
           - type: tile
@@ -1149,8 +1260,14 @@ views:
             grid_options:
               columns: 6
           - type: tile
-            entity: sensor.sc_bridge_patch_mode
-            name: Patch Mode
+            entity: sensor.sc_bridge_connection_state
+            name: Connection State
+            icon: mdi:connection
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_bridge_sdk_version
+            name: SDK Version
             icon: mdi:tag
             grid_options:
               columns: 6
@@ -1158,6 +1275,36 @@ views:
             entity: sensor.sc_bridge_source_mode
             name: Source Mode
             icon: mdi:source-branch
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_game_state
+            name: Game State
+            icon: mdi:controller
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_game_fps
+            name: Game FPS
+            icon: mdi:speedometer
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_game_ping
+            name: Ping
+            icon: mdi:lan-pending
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_game_server_fps
+            name: Server FPS
+            icon: mdi:server
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_game_shard_name
+            name: Shard
+            icon: mdi:server-network
             grid_options:
               columns: 6
           - type: tile

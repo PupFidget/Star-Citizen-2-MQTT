@@ -18,6 +18,7 @@ from typing import Any, Awaitable, Callable, Iterable
 
 import paho.mqtt.client as mqtt
 
+from . import SDK_VERSION
 from .config import AppConfig
 from .discovery import (
     ALLOWLIST_PATH,
@@ -153,6 +154,8 @@ class MqttPublisher:
         self._game_connected = False
         self._game_spawned = False
         self._patch_mode = "unknown"
+        self._connection_state = "disconnected"
+        self._sdk_version = SDK_VERSION
         self._actions_supported = False
         self._source_mode = "live"
         self._last_frame_ts: str | None = None
@@ -166,6 +169,7 @@ class MqttPublisher:
         self._last_status: dict[str, Any] | None = None
         self._ship_group_seeded = False
         self._pilot_group_seeded = False
+        self._game_group_seeded = False
 
         self._configure_client()
 
@@ -178,6 +182,16 @@ class MqttPublisher:
     def patch_mode(self) -> str:
         with self._state_lock:
             return self._patch_mode
+
+    @property
+    def connection_state(self) -> str:
+        with self._state_lock:
+            return self._connection_state
+
+    @property
+    def sdk_version(self) -> str:
+        with self._state_lock:
+            return self._sdk_version
 
     @property
     def source_mode(self) -> str:
@@ -424,6 +438,8 @@ class MqttPublisher:
                 effective_connected,
                 self._game_connected,
                 self._patch_mode,
+                self._connection_state,
+                self._sdk_version,
                 self._actions_supported,
                 self._source_mode,
                 self._game_spawned,
@@ -437,6 +453,8 @@ class MqttPublisher:
                 "connected": effective_connected,
                 "game_connected": self._game_connected,
                 "patch_mode": self._patch_mode,
+                "connection_state": self._connection_state,
+                "sdk_version": self._sdk_version,
                 "actions_supported": self._actions_supported,
                 "source_mode": self._source_mode,
                 "game_spawned": self._game_spawned,
@@ -458,17 +476,14 @@ class MqttPublisher:
             self._mqtt_connected = True
             self._ship_group_seeded = False
             self._pilot_group_seeded = False
+            self._game_group_seeded = False
             bridge_state = "online" if (self._bridge_connected or self._local_mock_active) else "offline"
             if bridge_state == "online":
                 ship_state = self._availability_cache.get("ship/availability", "offline")
                 pilot_state = self._availability_cache.get("pilot/availability", "offline")
                 actions_state = (
                     "online"
-                    if (
-                        self._game_connected
-                        and self._patch_mode == "5.x"
-                        and self._actions_supported
-                    )
+                    if (self._game_connected and self._actions_supported)
                     else "offline"
                 )
             else:
@@ -533,6 +548,9 @@ class MqttPublisher:
             if active:
                 self._bridge_connected = False
                 self._source_mode = "mock"
+                self._patch_mode = "5.0"
+                self._connection_state = "connected"
+                self._sdk_version = SDK_VERSION
                 self._game_connected = True
                 self._last_status = None
                 self._publish_availability("bridge/availability", "online")
@@ -541,9 +559,11 @@ class MqttPublisher:
                 self._game_connected = False
                 self._game_spawned = False
                 self._patch_mode = "unknown"
+                self._connection_state = "disconnected"
                 self._actions_supported = False
                 self._ship_group_seeded = False
                 self._pilot_group_seeded = False
+                self._game_group_seeded = False
                 self._latest_ship_state = None
                 self._last_status = None
                 self._publish_availability("bridge/availability", "offline")
@@ -558,17 +578,15 @@ class MqttPublisher:
             self._bridge_connected = True
             self._local_mock_active = False
             self._source_mode = str(payload.get("source_mode") or "live")
-            self._patch_mode = str(payload.get("patch_mode") or "unknown")
+            self._patch_mode = str(payload.get("patch_mode") or "5.0")
+            self._connection_state = str(payload.get("connection_state") or ("connected" if payload.get("game_connected") else "waiting_for_game"))
+            self._sdk_version = str(payload.get("sdk_version") or SDK_VERSION)
             self._game_connected = bool(payload.get("game_connected", False))
             self._game_spawned = bool(payload.get("game_spawned", False))
             self._actions_supported = bool(payload.get("actions_supported", False))
 
             self._publish_availability("bridge/availability", "online")
-            actions_online = (
-                self._game_connected
-                and self._patch_mode == "5.x"
-                and self._actions_supported
-            )
+            actions_online = self._game_connected and self._actions_supported
             self._publish_availability("actions/availability", "online" if actions_online else "offline")
             if not self._game_connected or not self._game_spawned:
                 self._ship_group_seeded = False
@@ -594,6 +612,12 @@ class MqttPublisher:
             self._game_connected = bool(payload.get("game_connected", False))
             self._game_spawned = bool(payload.get("game_spawned", False))
             self._patch_mode = str(payload.get("patch_mode") or self._patch_mode)
+            if payload.get("connection_state"):
+                self._connection_state = str(payload["connection_state"])
+            elif self._game_connected:
+                self._connection_state = "connected"
+            if payload.get("sdk_version"):
+                self._sdk_version = str(payload["sdk_version"])
             self._actions_supported = bool(payload.get("actions_supported", False))
 
             self._publish_availability("bridge/availability", "online")
@@ -604,11 +628,7 @@ class MqttPublisher:
                 self._publish_availability("ship/availability", "offline")
                 self._publish_availability("pilot/availability", "offline")
 
-            actions_online = (
-                self._game_connected
-                and self._patch_mode == "5.x"
-                and self._actions_supported
-            )
+            actions_online = self._game_connected and self._actions_supported
             self._publish_availability("actions/availability", "online" if actions_online else "offline")
             self._publish_bridge_state(force=True)
 
@@ -622,9 +642,11 @@ class MqttPublisher:
             self._game_connected = False
             self._game_spawned = False
             self._patch_mode = "unknown"
+            self._connection_state = "disconnected"
             self._actions_supported = False
             self._ship_group_seeded = False
             self._pilot_group_seeded = False
+            self._game_group_seeded = False
             self._latest_ship_state = None
             self._last_status = None
             self._publish_availability("bridge/availability", "offline")
@@ -636,14 +658,12 @@ class MqttPublisher:
     def handle_telemetry(self, payload: dict[str, Any], *, from_local_mock: bool = False) -> None:
         """Normalize group topics and publish MQTT telemetry + availability."""
         with self._state_lock:
-            new_patch_mode = str(payload.get("patch_mode") or self._patch_mode)
+            new_patch_mode = str(payload.get("patch_mode") or "5.0")
             if from_local_mock:
                 self._local_mock_active = True
-                self._actions_supported = new_patch_mode == "5.x"
+                self._actions_supported = True
             else:
                 self._bridge_connected = True
-                if new_patch_mode == "4.x":
-                    self._actions_supported = False
 
             self._frame_times.append(time.monotonic())
             self._last_frame_ts = _utc_now_iso()
@@ -651,6 +671,9 @@ class MqttPublisher:
 
             self._source_mode = str(payload.get("source_mode") or self._source_mode)
             self._patch_mode = new_patch_mode
+            self._connection_state = "connected"
+            if payload.get("sdk_version"):
+                self._sdk_version = str(payload["sdk_version"])
             self._game_connected = True
             self._game_spawned = bool(payload.get("game_spawned", False))
 
@@ -661,14 +684,11 @@ class MqttPublisher:
             turret = payload.get("turret")
             force_feedback = payload.get("force_feedback")
             events_frame = payload.get("events")
+            game_frame = payload.get("game")
 
             ship_online = self._game_spawned and isinstance(vehicle_state, dict)
             pilot_online = self._game_spawned and isinstance(actor, dict)
-            actions_online = (
-                self._game_connected
-                and (self._patch_mode == "5.x")
-                and self._actions_supported
-            )
+            actions_online = self._game_connected and self._actions_supported
 
             if not ship_online:
                 self._ship_group_seeded = False
@@ -682,6 +702,13 @@ class MqttPublisher:
             self._publish_availability("actions/availability", "online" if actions_online else "offline")
 
             changed = set(payload.get("changed_groups") or [])
+
+            # Game state & optional debug info (available even at main menu / loading)
+            if isinstance(game_frame, dict) and (
+                not changed or "game" in changed or "game.debug" in changed or not self._game_group_seeded
+            ):
+                self._publish_json(self._t("game/state"), game_frame, qos=0, retain=True)
+                self._game_group_seeded = True
 
             if ship_online:
                 # Ship state (non-instrument fields)
@@ -860,6 +887,7 @@ class MqttPublisher:
         flight_state = flight.get("state") if isinstance(flight.get("state"), dict) else {}
         flight_settings = flight.get("settings") if isinstance(flight.get("settings"), dict) else {}
         power = state.get("power") if isinstance(state.get("power"), dict) else {}
+        doors = state.get("doors") if isinstance(state.get("doors"), dict) else {}
 
         if action_id == "v_lights":
             val = state.get("lights_enabled")
@@ -867,19 +895,34 @@ class MqttPublisher:
         if action_id == "v_toggle_landing_system":
             gear = flight_state.get("gear")
             return gear in ("DEPLOYED", "DEPLOYING") if gear is not None else None
-        if action_id == "v_toggle_vtol":
+        if action_id == "v_vtol_toggle":
             vtol = flight_state.get("vtol")
             return vtol in ("DEPLOYED", "DEPLOYING") if vtol is not None else None
+        if action_id == "v_toggle_all_doors":
+            open_state = doors.get("open_state")
+            return (open_state == "OPENED") if open_state is not None else None
+        if action_id == "v_toggle_all_doorlocks":
+            lock_state = doors.get("lock_state")
+            return (lock_state == "LOCKED") if lock_state is not None else None
+        if action_id == "v_light_amplification_toggle":
+            val = flight_settings.get("flight_light_amplification")
+            return bool(val) if val is not None else None
 
         setting_map = {
-            "v_ifcs_toggle_coupled": "ifcs_coupled",
-            "v_ifcs_toggle_cruise_mode": "ifcs_cruise_mode",
-            "v_ifcs_toggle_speed_limiter": "ifcs_speed_limiter",
+            "v_ifcs_vector_decoupling_toggle": "ifcs_coupled",
+            "v_ifcs_throttle_swap_mode": "ifcs_cruise_mode",
+            "v_ifcs_speed_limiter_toggle": "ifcs_speed_limiter",
             "v_ifcs_toggle_esp": "ifcs_esp",
-            "v_ifcs_toggle_gsafe": "ifcs_g_safe",
+            "v_ifcs_toggle_gforce_safety": "ifcs_g_safe",
+            "v_ifcs_gravity_compensation_toggle": "ifcs_gravity_compensation",
+            "v_ifcs_proximity_assist_toggle": "ifcs_proximity_assist",
+            "v_ifcs_stability_toggle": "ifcs_stability",
+            "v_ifcs_wind_compensation_toggle": "ifcs_wind_compensation",
         }
         if action_id in setting_map:
             avail_obj = flight_settings.get(setting_map[action_id])
+            if isinstance(avail_obj, dict) and "active" in avail_obj:
+                return bool(avail_obj["active"])
             if isinstance(avail_obj, dict) and "enabled" in avail_obj:
                 return bool(avail_obj["enabled"])
             return None
@@ -961,15 +1004,15 @@ class MqttPublisher:
                 None,
             )
 
-        if patch_mode != "5.x" or not actions_supported:
+        if not actions_supported:
             return (
                 {
                     "request_id": request_id,
                     "kind": "game_action",
                     "action_name": action_id,
                     "accepted": False,
-                    "status": "UNSUPPORTED_PATCH_MODE",
-                    "message": f"Actions are unavailable in patch_mode={patch_mode}",
+                    "status": "ACTIONS_DISABLED",
+                    "message": "Game Telemetry Actions are disabled in Star Citizen",
                 },
                 None,
             )

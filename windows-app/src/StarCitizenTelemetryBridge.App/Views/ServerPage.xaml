@@ -23,33 +23,90 @@
                 Text="Configure Star Citizen's local gRPC telemetry server and your Home Assistant App connection."
                 TextWrapping="Wrap" />
 
-            <!-- Section 1: Star Citizen gRPC Client Server -->
+            <!-- Section 1: Star Citizen 5.0 LIVE Telemetry & Passphrase -->
             <ui:TextBlock
                 Margin="0,0,0,8"
                 FontTypography="Subtitle"
                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                Text="Star Citizen Local gRPC Server (127.0.0.1:2942)"
+                Text="Star Citizen 5.0 LIVE Telemetry (127.0.0.1:2942)"
                 TextWrapping="Wrap" />
 
-            <ui:CardControl
-                Margin="0,0,0,6"
-                Icon="{ui:SymbolIcon PlugConnected24}"
-                ToolTip="Sets GRPC_CLIENT_SERVER_ENABLED=true in your Windows user environment (HKCU\Environment) for LIVE 4.x read-only telemetry. No admin privileges required.">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="Enable gRPC Client Server (LIVE 4.x Env Var)" TextWrapping="Wrap" />
-                        <ui:TextBlock
-                            FontTypography="Caption"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Manages HKCU\Environment\GRPC_CLIENT_SERVER_ENABLED and notifies newly launched apps."
-                            TextWrapping="Wrap" />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <ui:ToggleSwitch
-                    Command="{Binding ToggleLiveEnvVarCommand}"
-                    IsChecked="{Binding LiveEnvVarEnabled, Mode=OneWay}"
-                    ToolTip="Toggle GRPC_CLIENT_SERVER_ENABLED for Star Citizen LIVE 4.x." />
-            </ui:CardControl>
+            <Border
+                Margin="0,0,0,8"
+                Padding="16,14"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                ToolTip="Required for Star Citizen 5.0 LIVE. Stored encrypted with Windows DPAPI (CurrentUser) and never sent to Home Assistant.">
+                <StackPanel>
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon
+                            Grid.Column="0"
+                            Margin="0,2,14,0"
+                            VerticalAlignment="Top"
+                            FontSize="22"
+                            Symbol="Key24" />
+                        <StackPanel Grid.Column="1">
+                            <ui:TextBlock
+                                FontTypography="BodyStrong"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                Text="Game Telemetry Passphrase"
+                                TextWrapping="Wrap" />
+                            <ui:TextBlock
+                                FontTypography="Caption"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="In Star Citizen, open Options &#x2192; Comms, FOIP, VR &amp; Head Tracking, enable Game Telemetry, and copy the Game Telemetry Passphrase. Stored locally with Windows DPAPI and never sent to Home Assistant."
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                    <WrapPanel>
+                        <ui:PasswordBox
+                            Width="280"
+                            Margin="0,0,8,6"
+                            Password="{Binding TelemetryPassphrase, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            PlaceholderText="Paste Game Telemetry Passphrase"
+                            Visibility="{Binding RevealPassphrase, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}" />
+                        <ui:TextBox
+                            Width="280"
+                            Margin="0,0,8,6"
+                            PlaceholderText="Paste Game Telemetry Passphrase"
+                            Text="{Binding TelemetryPassphrase, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            Visibility="{Binding RevealPassphrase, Converter={StaticResource BoolToVis}}" />
+                        <ToggleButton
+                            Margin="0,0,6,6"
+                            Content="Reveal"
+                            IsChecked="{Binding RevealPassphrase, Mode=TwoWay}"
+                            ToolTip="Temporarily show or mask the Game Telemetry Passphrase." />
+                        <ui:Button
+                            Margin="0,0,0,6"
+                            Command="{Binding PasteTelemetryPassphraseCommand}"
+                            Content="Paste"
+                            Icon="{ui:SymbolIcon Clipboard24}"
+                            ToolTip="Paste the Game Telemetry Passphrase copied from Star Citizen." />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <ui:InfoBar
+                Title="Invalid Passphrase"
+                Margin="0,0,0,8"
+                IsClosable="False"
+                IsOpen="{Binding HasPassphraseValidationError}"
+                Message="{Binding PassphraseValidationError}"
+                Severity="Error" />
+
+            <ui:InfoBar
+                Title="Authentication Failed"
+                Margin="0,0,0,8"
+                IsClosable="False"
+                IsOpen="{Binding HasAuthError}"
+                Message="{Binding AuthErrorMessage}"
+                Severity="Error" />
 
             <Border
                 Margin="0,0,0,10"
@@ -76,7 +133,7 @@
                         Command="{Binding RefreshStarCitizenStatusCommand}"
                         Content="Refresh"
                         Icon="{ui:SymbolIcon ArrowClockwise24}"
-                        ToolTip="Re-check HKCU environment variable, USER.cfg, and local :2942 status." />
+                        ToolTip="Re-check USER.cfg and local :2942 status." />
                 </Grid>
             </Border>
 
@@ -91,11 +148,11 @@
             <ui:CardExpander Margin="0,0,0,18" Icon="{ui:SymbolIcon DocumentSettings20}" IsExpanded="False">
                 <ui:CardExpander.Header>
                     <StackPanel>
-                        <ui:TextBlock FontTypography="BodyStrong" Text="5.0 PTU Telemetry &amp; Actions (USER.cfg)" TextWrapping="Wrap" />
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Optional USER.cfg Settings (Star Citizen 5.0 LIVE)" TextWrapping="Wrap" />
                         <ui:TextBlock
                             FontTypography="Caption"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="Safely edits USER.cfg (with USER.cfg.bak backup) to enable 5.0 telemetry and safe action RPCs."
+                            Text="Safely edits USER.cfg (with USER.cfg.bak backup) for headless startup or debug stats."
                             TextWrapping="Wrap" />
                     </StackPanel>
                 </ui:CardExpander.Header>
@@ -111,27 +168,34 @@
                             IsEditable="True"
                             ItemsSource="{Binding DetectedChannelDirectories}"
                             Text="{Binding SelectedChannelDir, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            ToolTip="Select your Star Citizen channel folder (e.g. ...\StarCitizen\PTU) or browse manually." />
+                            ToolTip="Select your Star Citizen channel folder (e.g. ...\StarCitizen\LIVE) or browse manually." />
                         <ui:Button
                             Grid.Column="1"
                             Click="BrowseChannelDir_Click"
                             Content="Browse..."
                             Icon="{ui:SymbolIcon FolderOpen24}"
-                            ToolTip="Browse to your Star Citizen channel folder containing StarCitizen.exe / Bin64." />
+                            ToolTip="Browse to your Star Citizen channel folder containing Bin64." />
                     </Grid>
 
                     <ui:CardControl Margin="0,0,0,8">
                         <ui:CardControl.Header>
                             <ui:TextBlock Text="server.game.telemetry.enabled = 1" TextWrapping="Wrap" />
                         </ui:CardControl.Header>
-                        <ui:ToggleSwitch IsChecked="{Binding PtuTelemetryEnabled, Mode=TwoWay}" ToolTip="Enables local gRPC telemetry server in 5.0 PTU USER.cfg." />
+                        <ui:ToggleSwitch IsChecked="{Binding UserCfgTelemetryEnabled, Mode=TwoWay}" ToolTip="Enables local gRPC telemetry server in USER.cfg." />
+                    </ui:CardControl>
+
+                    <ui:CardControl Margin="0,0,0,8">
+                        <ui:CardControl.Header>
+                            <ui:TextBlock Text="server.game.telemetry.trigger.actions.enabled = 1" TextWrapping="Wrap" />
+                        </ui:CardControl.Header>
+                        <ui:ToggleSwitch IsChecked="{Binding UserCfgActionsEnabled, Mode=TwoWay}" ToolTip="Enables safe TriggerGameAction RPCs in USER.cfg." />
                     </ui:CardControl>
 
                     <ui:CardControl Margin="0,0,0,10">
                         <ui:CardControl.Header>
-                            <ui:TextBlock Text="server.game.telemetry.trigger.actions.enabled = 1" TextWrapping="Wrap" />
+                            <ui:TextBlock Text="server.game.telemetry.debug.displayinfo = 1" TextWrapping="Wrap" />
                         </ui:CardControl.Header>
-                        <ui:ToggleSwitch IsChecked="{Binding PtuActionsEnabled, Mode=TwoWay}" ToolTip="Enables safe 5.0 TriggerGameAction RPCs in USER.cfg." />
+                        <ui:ToggleSwitch IsChecked="{Binding UserCfgDebugDisplayInfoEnabled, Mode=TwoWay}" ToolTip="Includes FPS, frame time, VRAM, ping, and server FPS debug metrics in telemetry." />
                     </ui:CardControl>
 
                     <ui:Button

@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Semantic version for the Windows MSI (e.g. 1.0.0)"
+        description: "Semantic version for the Windows MSI (e.g. 2.0.0)"
         required: false
-        default: "1.0.0"
+        default: "2.0.0"
 
 permissions:
   contents: read
@@ -118,7 +118,7 @@ jobs:
             $rawVersion = "${{ github.ref_name }}".TrimStart("v")
           }
           if ([string]::IsNullOrWhiteSpace($rawVersion)) {
-            $rawVersion = "1.0.0"
+            $rawVersion = "2.0.0"
           }
           $msiVersion = ($rawVersion -split "-")[0]
           & .\windows-installer\build-installer.ps1 -Version $msiVersion

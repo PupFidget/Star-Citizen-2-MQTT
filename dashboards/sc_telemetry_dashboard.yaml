@@ -22,10 +22,10 @@ views:
         show_state: true
         icon: m3r:flight_land
       - type: entity
-        entity: sensor.sc_bridge_patch_mode
+        entity: sensor.sc_bridge_connection_state
         show_name: true
         show_state: true
-        icon: m3r:sell
+        icon: m3r:cable
     sections:
       - type: grid
         cards:
@@ -43,7 +43,7 @@ views:
             grid_options:
               columns: 6
           - type: custom:material-menu-card
-            name: 5.0 Controls & Diagnostics
+            name: Controls & Diagnostics
             label: Ship commands, doors, power & bridge status
             icon: m3r:tune
             tap_action:
@@ -190,7 +190,7 @@ views:
               rows: 3
           - type: gauge
             entity: sensor.sc_ship_shields_level
-            name: Shields (5.x)
+            name: Shields
             min: 0
             max: 100
             severity:
@@ -202,7 +202,7 @@ views:
               rows: 3
           - type: gauge
             entity: sensor.sc_ship_health
-            name: Hull Health (5.x)
+            name: Hull Health
             min: 0
             max: 100
             severity:
@@ -212,6 +212,66 @@ views:
             grid_options:
               columns: 6
               rows: 3
+          - type: tile
+            entity: sensor.sc_ship_shield_front
+            name: Front Shield
+            icon: m3rf:shield
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_shield_back
+            name: Back Shield
+            icon: m3rf:shield
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_shield_left
+            name: Left Shield
+            icon: m3rf:shield
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_shield_right
+            name: Right Shield
+            icon: m3rf:shield
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_qt_state
+            name: QT State
+            icon: m3r:route
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_qt_destination
+            name: QT Destination
+            icon: m3r:location_on
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_qt_spool
+            name: QT Spool
+            icon: m3rf:bolt
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_qt_calibration
+            name: QT Calibration
+            icon: m3r:gps_fixed
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_qt_eta
+            name: QT ETA
+            icon: m3r:timer
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_ship_qt_remaining_distance
+            name: QT Distance Left
+            icon: m3r:straighten
+            grid_options:
+              columns: 6
           - type: tile
             entity: sensor.sc_ship_boost_reserves
             name: Boost Reserves
@@ -701,7 +761,7 @@ views:
             grid_options:
               columns: 6
           - type: custom:material-menu-card
-            name: 5.0 Controls & Diagnostics
+            name: Controls & Diagnostics
             label: Ship commands, doors, power & bridge status
             icon: m3r:tune
             tap_action:
@@ -736,6 +796,54 @@ views:
             entity: sensor.sc_pilot_uec_balance
             name: aUEC Balance
             icon: m3rf:payments
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_pilot_operator_mode
+            name: Operator Mode
+            icon: m3r:sports_esports
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_pilot_star_system
+            name: Star System
+            icon: m3r:public
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_pilot_location
+            name: Location
+            icon: m3r:location_on
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_pilot_jurisdiction
+            name: Jurisdiction
+            icon: m3r:gavel
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: binary_sensor.sc_pilot_armistice_zone
+            name: Armistice Zone
+            icon: m3r:shield
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_pilot_crime_stat
+            name: CrimeStat
+            icon: m3rf:warning
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_pilot_tracked_contract
+            name: Tracked Contract
+            icon: m3r:assignment
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_pilot_contract_objective
+            name: Contract Objective
+            icon: m3r:check_circle
             grid_options:
               columns: 6
           - type: tile
@@ -879,7 +987,7 @@ views:
               columns: full
               rows: 4
 
-  - title: 5.0 Controls & Diagnostics
+  - title: Controls & Diagnostics
     path: controls-diagnostics
     icon: m3r:tune
     type: sections
@@ -896,7 +1004,7 @@ views:
         show_state: true
         icon: m3rf:person
       - type: entity
-        entity: sensor.sc_bridge_patch_mode
+        entity: sensor.sc_bridge_sdk_version
         show_name: true
         show_state: true
         icon: m3r:sell
@@ -904,7 +1012,7 @@ views:
       - type: grid
         cards:
           - type: heading
-            heading: Ship Toggle Controls (5.0)
+            heading: Ship Toggle Controls
             heading_style: title
             icon: m3r:toggle_on
           - type: custom:material-button-card
@@ -976,6 +1084,46 @@ views:
               columns: 6
           - type: custom:material-button-card
             control_type: generic
+            entity: switch.sc_cmd_ship_gravity_comp
+            name: Gravity Comp
+            use_default_icon: false
+            icon: m3r:public
+            grid_options:
+              columns: 6
+          - type: custom:material-button-card
+            control_type: generic
+            entity: switch.sc_cmd_ship_proximity_assist
+            name: Proximity Assist
+            use_default_icon: false
+            icon: m3r:sensors
+            grid_options:
+              columns: 6
+          - type: custom:material-button-card
+            control_type: generic
+            entity: switch.sc_cmd_ship_stability
+            name: Stability Assist
+            use_default_icon: false
+            icon: m3r:balance
+            grid_options:
+              columns: 6
+          - type: custom:material-button-card
+            control_type: generic
+            entity: switch.sc_cmd_ship_wind_comp
+            name: Wind Comp
+            use_default_icon: false
+            icon: m3r:air
+            grid_options:
+              columns: 6
+          - type: custom:material-button-card
+            control_type: generic
+            entity: switch.sc_cmd_ship_light_amp
+            name: Light Amp
+            use_default_icon: false
+            icon: m3r:brightness_6
+            grid_options:
+              columns: 6
+          - type: custom:material-button-card
+            control_type: generic
             entity: switch.sc_cmd_ship_power_engines
             name: Engines Power
             use_default_icon: false
@@ -998,26 +1146,29 @@ views:
             icon: m3rf:shield
             grid_options:
               columns: 6
+          - type: custom:material-button-card
+            control_type: generic
+            entity: switch.sc_cmd_ship_doors
+            name: Ship Doors
+            use_default_icon: false
+            icon: m3r:door_open
+            grid_options:
+              columns: 6
+          - type: custom:material-button-card
+            control_type: generic
+            entity: switch.sc_cmd_ship_door_locks
+            name: Ship Door Locks
+            use_default_icon: false
+            icon: m3r:lock
+            grid_options:
+              columns: 6
 
       - type: grid
         cards:
           - type: heading
-            heading: Ship & Door Actions (5.0)
+            heading: Ship Actions
             heading_style: title
             icon: m3rf:touch_app
-          - type: custom:material-control-card
-            name: Flight Ready
-            use_card_entity: true
-            entity: button.sc_cmd_ship_flight_ready
-            use_default_icon: false
-            icon: m3rf:flight_takeoff
-            tap_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.sc_cmd_ship_flight_ready
-            grid_options:
-              columns: 6
           - type: custom:material-control-card
             name: Toggle All Power
             use_card_entity: true
@@ -1032,64 +1183,57 @@ views:
             grid_options:
               columns: 6
           - type: custom:material-control-card
-            name: Open All Doors
+            name: Master Mode SCM
             use_card_entity: true
-            entity: button.sc_cmd_ship_doors_open
+            entity: button.sc_cmd_ship_master_mode_scm
             use_default_icon: false
-            icon: m3r:door_open
+            icon: m3rf:shield
             tap_action:
               action: perform-action
               perform_action: button.press
               target:
-                entity_id: button.sc_cmd_ship_doors_open
+                entity_id: button.sc_cmd_ship_master_mode_scm
             grid_options:
               columns: 6
           - type: custom:material-control-card
-            name: Close All Doors
+            name: Master Mode Stealth
             use_card_entity: true
-            entity: button.sc_cmd_ship_doors_close
+            entity: button.sc_cmd_ship_master_mode_stealth
             use_default_icon: false
-            icon: m3r:door_front
+            icon: m3r:visibility_off
             tap_action:
               action: perform-action
               perform_action: button.press
               target:
-                entity_id: button.sc_cmd_ship_doors_close
+                entity_id: button.sc_cmd_ship_master_mode_stealth
             grid_options:
               columns: 6
           - type: custom:material-control-card
-            name: Lock All Doors
+            name: Cycle Operator Mode
             use_card_entity: true
-            entity: button.sc_cmd_ship_doors_lock
+            entity: button.sc_cmd_pilot_operator_mode_cycle
             use_default_icon: false
-            icon: m3r:lock
+            icon: m3r:swap_horiz
             tap_action:
               action: perform-action
               perform_action: button.press
               target:
-                entity_id: button.sc_cmd_ship_doors_lock
+                entity_id: button.sc_cmd_pilot_operator_mode_cycle
             grid_options:
               columns: 6
           - type: custom:material-control-card
-            name: Unlock All Doors
+            name: Reset Peak G-Meter
             use_card_entity: true
-            entity: button.sc_cmd_ship_doors_unlock
+            entity: button.sc_cmd_ship_reset_gmeter
             use_default_icon: false
-            icon: m3r:lock_open
+            icon: m3r:restart_alt
             tap_action:
               action: perform-action
               perform_action: button.press
               target:
-                entity_id: button.sc_cmd_ship_doors_unlock
+                entity_id: button.sc_cmd_ship_reset_gmeter
             grid_options:
               columns: 6
-
-      - type: grid
-        cards:
-          - type: heading
-            heading: Tactical, Quantum & Seat Actions
-            heading_style: title
-            icon: m3rf:rocket_launch
           - type: custom:material-control-card
             name: Radar Ping (500ms)
             use_card_entity: true
@@ -1104,77 +1248,36 @@ views:
             grid_options:
               columns: 6
           - type: custom:material-control-card
-            name: Quantum Engage
+            name: Deploy Transform
             use_card_entity: true
-            entity: button.sc_cmd_ship_quantum_engage
+            entity: button.sc_cmd_ship_transform_deploy
             use_default_icon: false
-            icon: m3rf:rocket_launch
+            icon: m3r:unfold_more
             tap_action:
               action: perform-action
               perform_action: button.press
               target:
-                entity_id: button.sc_cmd_ship_quantum_engage
+                entity_id: button.sc_cmd_ship_transform_deploy
             grid_options:
               columns: 6
           - type: custom:material-control-card
-            name: Cycle Master Mode
+            name: Retract Transform
             use_card_entity: true
-            entity: button.sc_cmd_ship_master_mode_cycle
+            entity: button.sc_cmd_ship_transform_retract
             use_default_icon: false
-            icon: m3r:swap_horiz
+            icon: m3r:unfold_less
             tap_action:
               action: perform-action
               perform_action: button.press
               target:
-                entity_id: button.sc_cmd_ship_master_mode_cycle
-            grid_options:
-              columns: 6
-          - type: custom:material-control-card
-            name: Launch Decoy
-            use_card_entity: true
-            entity: button.sc_cmd_ship_decoy
-            use_default_icon: false
-            icon: m3rf:flare
-            tap_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.sc_cmd_ship_decoy
-            grid_options:
-              columns: 6
-          - type: custom:material-control-card
-            name: Launch Noise
-            use_card_entity: true
-            entity: button.sc_cmd_ship_noise
-            use_default_icon: false
-            icon: m3r:blur_on
-            tap_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.sc_cmd_ship_noise
-            grid_options:
-              columns: 6
-          - type: custom:material-control-card
-            name: Exit Seat
-            use_card_entity: true
-            entity: button.sc_cmd_pilot_exit_seat
-            use_default_icon: false
-            icon: m3r:airline_seat_recline_normal
-            tap_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.sc_cmd_pilot_exit_seat
-              confirmation:
-                text: Exit current pilot/crew seat?
+                entity_id: button.sc_cmd_ship_transform_retract
             grid_options:
               columns: 6
 
       - type: grid
         cards:
           - type: heading
-            heading: Bridge Diagnostics & Navigation
+            heading: Game Session & Diagnostics
             heading_style: title
             icon: m3r:monitor_heart
           - type: tile
@@ -1190,8 +1293,14 @@ views:
             grid_options:
               columns: 6
           - type: tile
-            entity: sensor.sc_bridge_patch_mode
-            name: Patch Mode
+            entity: sensor.sc_bridge_connection_state
+            name: Connection State
+            icon: m3r:cable
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_bridge_sdk_version
+            name: SDK Version
             icon: m3r:sell
             grid_options:
               columns: 6
@@ -1199,6 +1308,36 @@ views:
             entity: sensor.sc_bridge_source_mode
             name: Source Mode
             icon: m3r:alt_route
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_game_state
+            name: Game State
+            icon: m3r:sports_esports
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_game_fps
+            name: Game FPS
+            icon: m3r:speed
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_game_ping
+            name: Ping
+            icon: m3r:network_ping
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_game_server_fps
+            name: Server FPS
+            icon: m3r:dns
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.sc_game_shard_name
+            name: Shard
+            icon: m3r:cloud
             grid_options:
               columns: 6
           - type: tile

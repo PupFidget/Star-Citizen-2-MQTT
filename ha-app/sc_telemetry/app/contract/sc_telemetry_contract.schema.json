@@ -1,15 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sc-telemetry.local/schemas/sc_telemetry_contract.schema.json",
-  "title": "Star Citizen Telemetry WebSocket Contract v1.1.0",
-  "description": "Authoritative JSON Schema Draft 2020-12 for WebSocket envelopes and normalized telemetry payloads between pc-bridge and ha-app, derived from proto/sc_telemetry_v1.proto and SPEC.md.",
+  "title": "Star Citizen 2 MQTT WebSocket Contract v2.0.0",
+  "description": "Authoritative JSON Schema Draft 2020-12 for WebSocket envelopes and normalized telemetry payloads between pc-bridge and ha-app, derived from official CIG SDK sc-5.0.4 (proto/sc/game/telemetry/v1/).",
   "type": "object",
   "required": ["schema_version", "type", "seq", "timestamp", "payload"],
   "additionalProperties": false,
   "properties": {
     "schema_version": {
       "type": "string",
-      "enum": ["1.0.0", "1.1.0"]
+      "enum": ["1.0.0", "1.1.0", "2.0.0"]
     },
     "type": {
       "type": "string",
@@ -118,7 +118,180 @@
     },
     "PatchMode": {
       "type": "string",
-      "enum": ["4.x", "5.x", "unknown"]
+      "enum": ["5.0", "5.x", "unknown"]
+    },
+    "ConnectionState": {
+      "type": "string",
+      "enum": [
+        "disconnected",
+        "waiting_for_game",
+        "telemetry_disabled",
+        "connecting",
+        "auth_failed",
+        "rate_limited",
+        "connected"
+      ]
+    },
+    "LocationName": {
+      "type": "object",
+      "required": ["id", "display_name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "display_name": { "type": "string" }
+      }
+    },
+    "FrameHeader": {
+      "type": "object",
+      "required": ["sequence", "game_time_unix_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "sequence": { "type": "integer", "minimum": 0 },
+        "game_time_unix_ms": { "type": "integer" }
+      }
+    },
+    "VideoMemory": {
+      "type": "object",
+      "required": ["used_mb", "budget_mb"],
+      "additionalProperties": false,
+      "properties": {
+        "used_mb": { "type": "integer", "minimum": 0 },
+        "budget_mb": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "NetworkStats": {
+      "type": "object",
+      "required": ["ping_ms", "packet_loss_percent", "bits_per_second_in", "bits_per_second_out"],
+      "additionalProperties": false,
+      "properties": {
+        "ping_ms": { "type": "number" },
+        "packet_loss_percent": { "type": "number" },
+        "bits_per_second_in": { "type": "integer", "minimum": 0 },
+        "bits_per_second_out": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ServerPerformance": {
+      "type": "object",
+      "required": ["fps", "min_frame_time_ms", "max_frame_time_ms", "hitch_count"],
+      "additionalProperties": false,
+      "properties": {
+        "fps": { "type": "number" },
+        "min_frame_time_ms": { "type": "number" },
+        "max_frame_time_ms": { "type": "number" },
+        "hitch_count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "GameDebugInfo": {
+      "type": "object",
+      "required": [
+        "fps",
+        "frame_time_ms",
+        "main_thread_ms",
+        "render_thread_ms",
+        "gpu_ms",
+        "vram",
+        "network",
+        "server",
+        "universe_time_unix_ms",
+        "shard_id",
+        "shard_name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "fps": { "type": "number" },
+        "frame_time_ms": { "type": "number" },
+        "main_thread_ms": { "type": "number" },
+        "render_thread_ms": { "type": "number" },
+        "gpu_ms": { "type": ["number", "null"] },
+        "vram": { "oneOf": [{ "$ref": "#/$defs/VideoMemory" }, { "type": "null" }] },
+        "network": { "oneOf": [{ "$ref": "#/$defs/NetworkStats" }, { "type": "null" }] },
+        "server": { "oneOf": [{ "$ref": "#/$defs/ServerPerformance" }, { "type": "null" }] },
+        "universe_time_unix_ms": { "type": "integer" },
+        "shard_id": { "type": ["string", "null"] },
+        "shard_name": { "type": ["string", "null"] }
+      }
+    },
+    "GameFrame": {
+      "type": "object",
+      "required": ["state", "menu_open", "game_mode", "debug"],
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": ["UNSPECIFIED", "FRONT_END", "LOADING", "IN_GAME"]
+        },
+        "menu_open": { "type": "boolean" },
+        "game_mode": { "type": "string" },
+        "debug": { "oneOf": [{ "$ref": "#/$defs/GameDebugInfo" }, { "type": "null" }] }
+      }
+    },
+    "VehicleQuantumTravel": {
+      "type": "object",
+      "required": [
+        "state",
+        "spool_ratio",
+        "calibration_ratio",
+        "destination",
+        "eta_seconds",
+        "remaining_distance_m"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": ["UNSPECIFIED", "OFF", "IDLE", "ALIGNING", "TRAVELING", "COOLDOWN"]
+        },
+        "spool_ratio": { "$ref": "#/$defs/UnitRatio" },
+        "calibration_ratio": { "$ref": "#/$defs/UnitRatio" },
+        "destination": { "oneOf": [{ "$ref": "#/$defs/LocationName" }, { "type": "null" }] },
+        "eta_seconds": { "type": ["number", "null"] },
+        "remaining_distance_m": { "type": ["number", "null"] }
+      }
+    },
+    "ActorLocation": {
+      "type": "object",
+      "required": ["hierarchy", "jurisdiction", "armistice_zone"],
+      "additionalProperties": false,
+      "properties": {
+        "hierarchy": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LocationName" }
+        },
+        "jurisdiction": { "oneOf": [{ "$ref": "#/$defs/LocationName" }, { "type": "null" }] },
+        "armistice_zone": { "type": "boolean" }
+      }
+    },
+    "ContractDetails": {
+      "type": "object",
+      "required": [
+        "contract_id",
+        "title",
+        "giver_name",
+        "current_objective",
+        "objectives_completed",
+        "objectives_total",
+        "ends_at_unix_ms"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "contract_id": { "type": "string" },
+        "title": { "type": "string" },
+        "giver_name": { "type": "string" },
+        "current_objective": { "type": ["string", "null"] },
+        "objectives_completed": { "type": "integer", "minimum": 0 },
+        "objectives_total": { "type": "integer", "minimum": 0 },
+        "ends_at_unix_ms": { "type": ["integer", "null"] }
+      }
+    },
+    "ActorContract": {
+      "type": "object",
+      "required": ["revision", "details", "pending"],
+      "additionalProperties": false,
+      "properties": {
+        "revision": { "type": "integer", "minimum": 1 },
+        "details": { "oneOf": [{ "$ref": "#/$defs/ContractDetails" }, { "type": "null" }] },
+        "pending": { "type": "boolean" }
+      }
     },
     "UnitRatio": {
       "type": "number",
@@ -216,6 +389,7 @@
       "additionalProperties": false,
       "properties": {
         "expose_uec_balance": { "type": "boolean" },
+        "expose_player_name": { "type": "boolean" },
         "strip_entity_ids": { "type": "boolean" }
       }
     },
@@ -234,10 +408,12 @@
       "additionalProperties": false,
       "properties": {
         "bridge_version": { "type": "string", "minLength": 1 },
+        "sdk_version": { "type": "string" },
         "source_mode": { "$ref": "#/$defs/SourceMode" },
         "patch_mode": { "$ref": "#/$defs/PatchMode" },
         "game_connected": { "type": "boolean" },
         "game_spawned": { "type": "boolean" },
+        "connection_state": { "$ref": "#/$defs/ConnectionState" },
         "actions_supported": { "type": "boolean" },
         "triggerable_actions": {
           "type": "array",
@@ -383,7 +559,9 @@
       "properties": {
         "speed": { "type": "number" },
         "hydrogen_fuel": { "$ref": "#/$defs/UnitRatio" },
-        "quantum_fuel": { "$ref": "#/$defs/UnitRatio" },
+        "quantum_fuel": {
+          "oneOf": [{ "$ref": "#/$defs/UnitRatio" }, { "type": "null" }]
+        },
         "g_meter": {
           "oneOf": [{ "$ref": "#/$defs/Gauge" }, { "type": "null" }]
         },
@@ -509,6 +687,9 @@
         },
         "master_mode": {
           "oneOf": [{ "$ref": "#/$defs/VehicleMasterModeState" }, { "type": "null" }]
+        },
+        "quantum_travel": {
+          "oneOf": [{ "$ref": "#/$defs/VehicleQuantumTravel" }, { "type": "null" }]
         }
       }
     },
@@ -660,7 +841,32 @@
           "enum": ["UNSPECIFIED", "PILOT", "GUNNER", "CREW"]
         },
         "seat_name": { "type": "string" },
-        "uec_balance": { "type": ["integer", "null"] }
+        "uec_balance": { "type": ["integer", "null"] },
+        "operator_mode": {
+          "type": ["string", "null"],
+          "enum": [
+            "UNSPECIFIED",
+            "INACTIVE",
+            "FLIGHT",
+            "COMBAT",
+            "TURRET",
+            "MISSILE",
+            "SCANNING",
+            "MINING",
+            "QUANTUM_NAVIGATION",
+            "REFUEL",
+            "SALVAGE",
+            null
+          ]
+        },
+        "location": {
+          "oneOf": [{ "$ref": "#/$defs/ActorLocation" }, { "type": "null" }]
+        },
+        "tracked_contract": {
+          "oneOf": [{ "$ref": "#/$defs/ActorContract" }, { "type": "null" }]
+        },
+        "crime_stat": { "type": "integer", "minimum": 0 },
+        "player_name": { "type": ["string", "null"] }
       }
     },
     "ActorEnvironment": {
@@ -762,6 +968,7 @@
           "items": {
             "type": "string",
             "enum": [
+              "game",
               "vehicle.state",
               "vehicle.instruments",
               "weapons",
@@ -773,6 +980,12 @@
               "turret"
             ]
           }
+        },
+        "header": {
+          "oneOf": [{ "$ref": "#/$defs/FrameHeader" }, { "type": "null" }]
+        },
+        "game": {
+          "oneOf": [{ "$ref": "#/$defs/GameFrame" }, { "type": "null" }]
         },
         "vehicle": {
           "oneOf": [{ "$ref": "#/$defs/VehicleFrame" }, { "type": "null" }]
@@ -852,7 +1065,8 @@
             "REJECTED_BLOCKED",
             "REJECTED_NOT_ALLOWLISTED",
             "REJECTED_DISABLED_BY_USER",
-            "UNSUPPORTED_PATCH_MODE",
+            "ACTIONS_DISABLED",
+            "UNAUTHENTICATED",
             "GAME_DISCONNECTED"
           ]
         },
@@ -876,6 +1090,8 @@
         "game_connected": { "type": "boolean" },
         "game_spawned": { "type": "boolean" },
         "patch_mode": { "$ref": "#/$defs/PatchMode" },
+        "sdk_version": { "type": "string" },
+        "connection_state": { "$ref": "#/$defs/ConnectionState" },
         "actions_supported": { "type": "boolean" },
         "reconnect_attempt": { "type": "integer", "minimum": 0 },
         "next_retry_seconds": { "type": ["number", "null"], "minimum": 0 },

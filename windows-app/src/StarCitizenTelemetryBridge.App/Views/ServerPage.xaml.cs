@@ -20,7 +20,7 @@ public partial class ServerPage : Page
     {
         var dlg = new OpenFolderDialog
         {
-            Title = "Select Star Citizen Channel Folder (e.g. LIVE, PTU, EPTU)",
+            Title = "Select Star Citizen Channel Folder (e.g. LIVE)",
         };
         if (dlg.ShowDialog() == true)
         {

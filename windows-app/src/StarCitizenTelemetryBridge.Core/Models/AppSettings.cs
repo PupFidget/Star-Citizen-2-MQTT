@@ -26,6 +26,7 @@ public sealed class AppSettings
 
     // Star Citizen local gRPC & USER.cfg
     public string GrpcTarget { get; set; } = "127.0.0.1:2942";
+    public string TelemetryPassphraseProtected { get; set; } = "";
     public double SpawnTimeoutSeconds { get; set; } = 15.0;
     public string SelectedStarCitizenChannelDir { get; set; } = "";
 
@@ -33,6 +34,7 @@ public sealed class AppSettings
     public double MaxHz { get; set; } = 5.0;
     public double GravityDeadband { get; set; } = 0.0005;
     public bool ExposeUecBalance { get; set; } = true;
+    public bool ExposePlayerName { get; set; } = false;
     public bool StripEntityIds { get; set; } = true;
     public bool ScrubLanIpsInLogs { get; set; } = false;
 
@@ -42,7 +44,7 @@ public sealed class AppSettings
 
     // Testing & diagnostics
     public bool MockMode { get; set; } = false;
-    public string MockScenario { get; set; } = "5x_cycle";
+    public string MockScenario { get; set; } = "flight_cycle";
     public double MockHz { get; set; } = 10.0;
     public string RecordPath { get; set; } = "";
     public string ReplayPath { get; set; } = "";
@@ -61,6 +63,9 @@ public sealed class AppSettings
 
     [JsonIgnore]
     public string MqttPassword { get; set; } = "";
+
+    [JsonIgnore]
+    public string TelemetryPassphrase { get; set; } = "";
 
     public string BuildWsUrl()
     {
@@ -97,11 +102,13 @@ public sealed class AppSettings
             MqttPasswordProtected = MqttPasswordProtected,
             MqttSsl = MqttSsl,
             GrpcTarget = GrpcTarget,
+            TelemetryPassphraseProtected = TelemetryPassphraseProtected,
             SpawnTimeoutSeconds = SpawnTimeoutSeconds,
             SelectedStarCitizenChannelDir = SelectedStarCitizenChannelDir,
             MaxHz = MaxHz,
             GravityDeadband = GravityDeadband,
             ExposeUecBalance = ExposeUecBalance,
+            ExposePlayerName = ExposePlayerName,
             StripEntityIds = StripEntityIds,
             ScrubLanIpsInLogs = ScrubLanIpsInLogs,
             DisabledSensors = new List<string>(DisabledSensors),
@@ -119,6 +126,7 @@ public sealed class AppSettings
             ThemePreference = ThemePreference,
             WsToken = WsToken,
             MqttPassword = MqttPassword,
+            TelemetryPassphrase = TelemetryPassphrase,
         };
     }
 }

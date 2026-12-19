@@ -1,4 +1,4 @@
-"""Generate Python protobuf and gRPC stubs from proto/sc_telemetry_v1.proto."""
+"""Generate Python protobuf and gRPC stubs from official CIG SDK sc.game.telemetry.v1 schemas."""
 
 from __future__ import annotations
 
@@ -8,40 +8,78 @@ import subprocess
 import sys
 from pathlib import Path
 
-_IMPORT_PATTERN = re.compile(r"^import\s+sc_telemetry_v1_pb2\b", re.MULTILINE)
+_TYPES_IMPORT_RE = re.compile(
+    r"^from\s+sc\.game\.telemetry\.v1\s+import\s+types_pb2\b",
+    re.MULTILINE,
+)
+_API_IMPORT_RE = re.compile(
+    r"^from\s+sc\.game\.telemetry\.v1\s+import\s+api_pb2\b",
+    re.MULTILINE,
+)
+_RAW_IMPORT_TYPES_RE = re.compile(
+    r"^import\s+sc\.game\.telemetry\.v1\.types_pb2\b",
+    re.MULTILINE,
+)
+_RAW_IMPORT_API_RE = re.compile(
+    r"^import\s+sc\.game\.telemetry\.v1\.api_pb2\b",
+    re.MULTILINE,
+)
+
+
+def _ensure_package_inits(base_dir: Path, rel_parts: tuple[str, ...]) -> None:
+    cur = base_dir
+    for part in rel_parts:
+        cur = cur / part
+        cur.mkdir(parents=True, exist_ok=True)
+        init_file = cur / "__init__.py"
+        if not init_file.exists():
+            init_file.write_text(
+                '"""Generated protobuf package for sc.game.telemetry.v1."""\n',
+                encoding="utf-8",
+            )
+
+
+def _rewrite_relative_imports(py_path: Path) -> None:
+    src = py_path.read_text(encoding="utf-8")
+    updated = _TYPES_IMPORT_RE.sub("from . import types_pb2", src)
+    updated = _API_IMPORT_RE.sub("from . import api_pb2", updated)
+    updated = _RAW_IMPORT_TYPES_RE.sub("from . import types_pb2", updated)
+    updated = _RAW_IMPORT_API_RE.sub("from . import api_pb2", updated)
+    if updated != src:
+        py_path.write_text(updated, encoding="utf-8")
 
 
 def generate_proto(
-    proto_file: Path | None = None,
+    proto_root: Path | None = None,
     output_dir: Path | None = None,
-) -> tuple[Path, Path]:
-    """Run grpc_tools.protoc and rewrite relative gRPC imports."""
+) -> list[Path]:
+    """Run grpc_tools.protoc on official sc/game/telemetry/v1/{types,api}.proto."""
     script_dir = Path(__file__).resolve().parent
     bridge_root = script_dir.parent
     repo_root = bridge_root.parent
 
-    proto_path = proto_file or (repo_root / "proto" / "sc_telemetry_v1.proto")
+    include_root = proto_root or (repo_root / "proto")
     out_dir = output_dir or (bridge_root / "sc_bridge" / "proto_gen")
 
-    if not proto_path.is_file():
-        raise FileNotFoundError(f"Proto schema not found: {proto_path}")
+    types_proto = include_root / "sc" / "game" / "telemetry" / "v1" / "types.proto"
+    api_proto = include_root / "sc" / "game" / "telemetry" / "v1" / "api.proto"
+
+    for p in (types_proto, api_proto):
+        if not p.is_file():
+            raise FileNotFoundError(f"Official proto schema not found: {p}")
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    init_file = out_dir / "__init__.py"
-    if not init_file.exists():
-        init_file.write_text(
-            '"""Generated protobuf and gRPC stubs for sc.game.telemetry.v1."""\n',
-            encoding="utf-8",
-        )
+    _ensure_package_inits(out_dir, ("sc", "game", "telemetry", "v1"))
 
     cmd = [
         sys.executable,
         "-m",
         "grpc_tools.protoc",
-        f"-I{proto_path.parent}",
+        f"-I{include_root}",
         f"--python_out={out_dir}",
         f"--grpc_python_out={out_dir}",
-        str(proto_path),
+        str(types_proto),
+        str(api_proto),
     ]
     result = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if result.returncode != 0:
@@ -50,31 +88,42 @@ def generate_proto(
             f"STDOUT: {result.stdout}\nSTDERR: {result.stderr}"
         )
 
-    pb2_path = out_dir / "sc_telemetry_v1_pb2.py"
-    grpc_path = out_dir / "sc_telemetry_v1_pb2_grpc.py"
-    if not pb2_path.is_file() or not grpc_path.is_file():
-        raise RuntimeError(
-            f"Expected generated files missing in {out_dir}: "
-            f"pb2={pb2_path.exists()}, grpc={grpc_path.exists()}"
-        )
+    pkg_dir = out_dir / "sc" / "game" / "telemetry" / "v1"
+    expected = [
+        pkg_dir / "types_pb2.py",
+        pkg_dir / "api_pb2.py",
+        pkg_dir / "api_pb2_grpc.py",
+    ]
+    missing = [str(p) for p in expected if not p.is_file()]
+    if missing:
+        raise RuntimeError(f"Expected generated files missing: {', '.join(missing)}")
 
-    grpc_src = grpc_path.read_text(encoding="utf-8")
-    rewritten = _IMPORT_PATTERN.sub("from . import sc_telemetry_v1_pb2", grpc_src)
-    if rewritten != grpc_src:
-        grpc_path.write_text(rewritten, encoding="utf-8")
+    # Ensure intra-package imports are relative so both repo and PyInstaller work cleanly.
+    for py_file in pkg_dir.glob("*_pb2*.py"):
+        _rewrite_relative_imports(py_file)
 
-    return pb2_path, grpc_path
+    return expected
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--proto", type=Path, default=None, help="Path to sc_telemetry_v1.proto")
-    parser.add_argument("--out", type=Path, default=None, help="Output package directory")
+    parser.add_argument(
+        "--proto-root",
+        type=Path,
+        default=None,
+        help="Root directory containing sc/game/telemetry/v1/{types,api}.proto",
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Output package directory (default: pc-bridge/sc_bridge/proto_gen)",
+    )
     args = parser.parse_args(argv)
 
-    pb2_path, grpc_path = generate_proto(proto_file=args.proto, output_dir=args.out)
-    print(f"Generated {pb2_path}")
-    print(f"Generated {grpc_path}")
+    generated = generate_proto(proto_root=args.proto_root, output_dir=args.out)
+    for path in generated:
+        print(f"Generated {path}")
     return 0
 
 

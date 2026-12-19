@@ -1,7 +1,7 @@
 # Star Citizen 2 MQTT (SC2M) — Documentation
 
-This **Home Assistant App** receives telemetry from **Windows Telemetry Bridge** over WebSocket (`ws://` or `wss://`).
-It publishes `125` MQTT Discovery entities (`102` sensors and `23` safe controls) under **Star Citizen Active Ship** and **Star Citizen Pilot**.
+This **Home Assistant App** receives Star Citizen 5.0 LIVE telemetry (official CIG SDK `sc-5.0.4`) from **Windows Telemetry Bridge** over WebSocket (`ws://` or `wss://`).
+It publishes `158` MQTT Discovery entities (`132` sensors and `26` allowlisted controls) under **Star Citizen Active Ship** and **Star Citizen Pilot**.
 
 ---
 
@@ -13,10 +13,10 @@ It publishes `125` MQTT Discovery entities (`102` sensors and `23` safe controls
 4. Paste `https://github.com/PupFidget/Star-Citizen-2-MQTT` and click **Add**.
 5. Open **Star Citizen 2 MQTT** in the App Store and click **Install**.
 6. Wait for Home Assistant Supervisor to build the container image.
-7. Open the **Configuration** tab and set `ws_token` (see Section 2 and Section 3).
+7. Open the **Configuration** tab and set `ws_token` (see Section 2).
 8. Click **Save**.
 9. Open the **Info** tab, enable **Show in sidebar**, and click **Start**.
-10. Click **Open Web UI** (or **SC2M** in the sidebar) to verify the Ingress status page loads.
+10. Click **Open Web UI** (or **SC2M** in the sidebar) to confirm the Ingress status page loads.
 
 ---
 
@@ -24,7 +24,7 @@ It publishes `125` MQTT Discovery entities (`102` sensors and `23` safe controls
 
 Configure all App settings on the **Configuration** tab, then restart the App if running.
 
-**WARNING:** Never leave `ws_token` empty when Home Assistant is reachable on a local network.
+**WARNING:** Always set a strong 256-bit `ws_token` before exposing port `8765` on your local network.
 
 ### Option Reference
 
@@ -42,7 +42,7 @@ Configure all App settings on the **Configuration** tab, then restart the App if
 | `mqtt_ssl` | No | Enable TLS for manual **MQTT Broker** connections. | `false` | `false` |
 | `log_level` | Yes | Application log verbosity (`debug`, `info`, `warning`, or `error`). | `"info"` | `"info"` |
 
-### Example 1: Standard HAOS Setup (Mosquitto Auto-Discovery over LAN)
+### Example 1: Standard HAOS Setup (Mosquitto Auto-Discovery)
 
 ```yaml
 ws_port: 8765
@@ -58,7 +58,7 @@ mqtt_ssl: false
 log_level: info
 ```
 
-### Example 2: TLS-Encrypted WebSocket (`wss://`) Using `/ssl` Certificates
+### Example 2: TLS-Encrypted WebSocket (`wss://`)
 
 ```yaml
 ws_port: 8765
@@ -74,98 +74,67 @@ mqtt_ssl: false
 log_level: info
 ```
 
-### Example 3: External MQTT Broker Override
-
-```yaml
-ws_port: 8765
-ws_token: "<YOUR_256_BIT_BEARER_TOKEN>"
-ws_ssl: false
-ws_certfile: ""
-ws_keyfile: ""
-mqtt_host: "<MQTT_BROKER_HOST>"
-mqtt_port: 8883
-mqtt_username: "<MQTT_USERNAME>"
-mqtt_password: "<MQTT_PASSWORD>"
-mqtt_ssl: true
-log_level: info
-```
-
 ---
 
 ## 3. Required Setup Outside This App
 
-This App only receives and translates telemetry inside Home Assistant OS. Complete these external steps too:
-
 1. **Install Mosquitto Broker:** Install and start the **Mosquitto broker** App in **Settings** > **Apps** (unless using an external **MQTT Broker**).
-2. **Set Up the MQTT Integration:** Open **Settings** > **Devices & services**, verify the built-in **MQTT** [integration](https://contributors.home-assistant.io/glossary/integration/) is configured, and confirm it connects to Mosquitto.
-3. **Install Windows Telemetry Bridge:** On your Windows 11 gaming PC, download and install the `.msi` from `https://github.com/PupFidget/Star-Citizen-2-MQTT/releases`.
-4. **Enable Star Citizen Telemetry:** Turn on `GRPC_CLIENT_SERVER_ENABLED` (LIVE 4.x) or `USER.cfg` flags (5.0 PTU) in **Server & gRPC**, then restart RSI Launcher and Star Citizen.
-5. **Generate and Sync the Bearer Token:** Click **Generate** and **Copy** in **Windows Telemetry Bridge**, paste into `ws_token` here, restart this App, and click **Test Connection** on Windows.
-6. **Check LAN Firewall:** Ensure TCP port `8765` (or your `ws_port`) accepts LAN connections from your gaming PC.
-7. **Import a Lovelace Dashboard:** Copy YAML from `dashboards/` on GitHub into a dashboard whose **URL** path is `star-citizen`.
+2. **Set Up the MQTT Integration:** Open **Settings** > **Devices & services** and confirm the built-in **MQTT** [integration](https://contributors.home-assistant.io/glossary/integration/) connects to Mosquitto.
+3. **Install Windows Telemetry Bridge:** Download and install the `.msi` from `https://github.com/PupFidget/Star-Citizen-2-MQTT/releases` on Windows 11.
+4. **Enable Star Citizen 5.0 LIVE Telemetry:** In Star Citizen, open **Options** > **Comms, FOIP, VR & Head Tracking**, set **Game Telemetry** to **Yes**, and copy the **Game Telemetry Passphrase**.
+5. **Paste the Passphrase:** Paste the **Game Telemetry Passphrase** in **Windows Telemetry Bridge** (**Server & gRPC**). It stays strictly on Windows.
+6. **Generate and Sync the Bearer Token:** Click **Generate** and **Copy** in **Windows Telemetry Bridge**, paste into `ws_token` here, restart this App, and click **Test Connection** on Windows.
+7. **Check LAN Firewall:** Allow TCP port `8765` (or your `ws_port`) from your gaming PC to Home Assistant.
+8. **Import a Lovelace Dashboard:** Copy YAML from `dashboards/` into a dashboard with **URL** path `star-citizen`.
 
 ---
 
 ## 4. Troubleshooting Quick Checks
 
-- **`401 Unauthorized` in App logs:** Copy the exact **Bearer Token** from **Windows Telemetry Bridge** into `ws_token`, save, and restart the App.
-- **`429 Too Many Requests` in App logs:** Wait a few seconds for failed-auth backoff to reset before testing again.
-- **Entities show `Unavailable`:** Confirm the **Mosquitto broker** App is running and **SC2M** Ingress UI shows `MQTT Broker: Connected`.
-- **Bridge connected, ship/pilot entities `Unavailable`:** Star Citizen sends telemetry only while spawned in-world, not in menus or loading screens.
-- **Test without a PC:** Click **Start Mock Simulator** in the **SC2M** Ingress UI to verify MQTT Discovery and dashboards immediately.
+- **`401 Unauthorized` in App logs:** Match the exact **Bearer Token** between **Windows Telemetry Bridge** and `ws_token`, save, and restart the App.
+- **`429 Too Many Requests` in App logs:** Wait a few seconds for failed-auth backoff to reset.
+- **Auth Failed banner in Ingress UI:** Star Citizen rejected the **Game Telemetry Passphrase**. Copy the current passphrase from Star Citizen and paste it into **Windows Telemetry Bridge**.
+- **Entities show `Unavailable`:** Confirm **Mosquitto broker** is running and **SC2M** Ingress UI shows `MQTT Broker: Connected`.
+- **Game Connected, ship/pilot entities `Unavailable`:** Star Citizen sends actor and vehicle data while spawned in-world; game session and debug sensors remain visible in menus.
+- **Controls show `Unavailable`:** Enable **Game Telemetry Actions** in Star Citizen and sit in a ship seat.
+- **Test without a PC:** Click **Start Mock Simulator** in the **SC2M** Ingress UI.
 
 ---
 
 ## 5. Known Limitations
 
-- **Game Spawn Requirement:** Star Citizen exposes `127.0.0.1:2942` only while your character is spawned in the universe.
-- **LIVE 4.x Read-Only:** LIVE `4.x` supports telemetry sensors only. All `23` switch and button controls remain `Unavailable` during `4.x` sessions.
-- **5.0 PTU Endpoint Availability:** Cloud Imperium Games can toggle the PTU gRPC server or `TriggerGameAction` RPCs across builds. Use Mock Mode for offline testing.
-- **Blocked Destructive Actions:** Destructive controls (`self_destruct`, `eject`, and weapon fire) are permanently disabled by the safety allowlist.
-- **Unencrypted `ws://` LAN Caveat:** Using `ws://` transmits telemetry and `ws_token` unencrypted on your LAN. Enable `ws_ssl: true` (`wss://`) on shared or untrusted networks.
-- **Home Assistant Recorder Load:** Setting polling rates above `5 Hz` increases Mosquitto and SD-card/SSD database writes on Raspberry Pi hosts.
-- **Unsigned Windows Installer:** The `.msi` binary is unsigned; verify its SHA-256 checksum against `SHA256SUMS.txt` before bypassing SmartScreen.
+- **Star Citizen 5.0 LIVE Only:** Targets official CIG Telemetry SDK `sc-5.0.4` (`sc.game.telemetry.v1`).
+- **Mandatory Passphrase:** Star Citizen requires the in-game **Game Telemetry Passphrase** on `127.0.0.1:2942`. Regenerating the passphrase requires pasting the new value into **Windows Telemetry Bridge**.
+- **Deliberate Player Input Only:** Per Cloud Imperium Games Developer Terms Section 4, actions must only be triggered by deliberate player input (manual taps or physical controls) rather than unattended automations.
+- **Blocked Destructive & Combat Actions:** Destructive and combat actions (`self_destruct`, `eject`, `attack`, `fire_weapon`) are blocked by the `26`-action allowlist.
+- **Unencrypted `ws://` LAN Caveat:** Enable `ws_ssl: true` (`wss://`) on shared or untrusted networks.
+- **Home Assistant Recorder Load:** Keep polling rates at `5 Hz` or lower on compact Home Assistant hosts.
+- **Unsigned Windows Installer:** Verify the `.msi` SHA-256 checksum against `SHA256SUMS.txt`.
 
 ---
 
 ## 6. Help and Bug Reports
 
-Report bugs, share logs, or ask setup questions on GitHub Issues:
+Report bugs or ask setup questions on GitHub Issues:
 https://github.com/PupFidget/Star-Citizen-2-MQTT/issues
 
-**NOTE:** **Home Assistant App** and **Windows Telemetry Bridge** automatically redact **Bearer Token** secrets, **MQTT Broker** passwords, Windows usernames, and public IP addresses (`<PUBLIC_IP_REDACTED>`) in logs, while preserving `127.0.0.1:2942`.
+**NOTE:** Logs automatically redact **Bearer Token** secrets, **MQTT Broker** passwords, **Game Telemetry Passphrase** values, Windows usernames, and public IP addresses (`<PUBLIC_IP_REDACTED>`), while preserving `127.0.0.1:2942`.
 
-**NOTE:** Use **Copy Diagnostics** in **Windows Telemetry Bridge** (**Tools & Logs**) to mask private LAN IP addresses as `<LAN_IP_1>` automatically, or set `SC_SCRUB_LAN_IPS=true` for container logs.
+**WARNING:** Review pasted logs to confirm no private LAN IP addresses or secrets remain before posting publicly.
 
-**WARNING:** Review pasted logs to confirm no private LAN IP addresses, custom URLs, or secrets remain before posting a public issue.
-
-When reporting a bug, please include:
-
-- Your Home Assistant OS version and hardware (for example Raspberry Pi 5).
-- Your Star Citizen version (`LIVE 4.x` vs. `5.0 PTU`) or Mock Mode status.
-- Redacted App logs from **Settings** > **Apps** > **Star Citizen 2 MQTT** > **Log** and **Windows Telemetry Bridge** (**Tools & Logs**).
+Include:
+- Home Assistant OS version and hardware.
+- Star Citizen 5.0 LIVE build or Mock Mode status.
+- Redacted App logs and **Windows Telemetry Bridge** diagnostics (**Copy Diagnostics**).
 
 ---
 
-## 7. License
+## 7. Legal and License
 
-This Home Assistant App and companion repository are licensed under the **MIT License**.
-See `LICENSE` in the repository root (`https://github.com/PupFidget/Star-Citizen-2-MQTT`).
+This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
 
----
-
-## 8. Disclaimer
-
-This is an unofficial community project with no affiliation with Cloud Imperium Games or Home Assistant.
-
----
-
-## 9. Acknowledgements
-
-Thank you to the community contributors whose open documentation and reference projects helped make **Star Citizen 2 MQTT (SC2M)** possible:
-
-- **[SpartanWolf723/sc-telemetry-api](https://github.com/SpartanWolf723/sc-telemetry-api)** — Star Citizen Local Telemetry API protocol documentation and schema reference.
-- **[citizenspooner/SpoonerSystems-Beta](https://github.com/citizenspooner/SpoonerSystems-Beta/)** — Community Star Citizen telemetry consumer reference and inspiration.
+- **SC2M Code:** MIT License (`LICENSE`).
+- **Official CIG SDK (`sc-5.0.4`):** Star Citizen Developer Terms and Licence (`LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt`, `NOTICE`, `THIRD_PARTY_LICENSES.md`).
 
 ## AI-Assisted Development
 

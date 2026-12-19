@@ -1,11 +1,12 @@
-"""Generated protobuf and gRPC stubs for sc.game.telemetry.v1."""
+"""Generated protobuf and gRPC stubs for official sc.game.telemetry.v1 (SDK sc-5.0.4)."""
 
 from __future__ import annotations
 
-__all__ = ["sc_telemetry_v1_pb2", "sc_telemetry_v1_pb2_grpc"]
+__all__ = ["types_pb2", "api_pb2", "api_pb2_grpc"]
 
 try:
-    from . import sc_telemetry_v1_pb2, sc_telemetry_v1_pb2_grpc
+    from .sc.game.telemetry.v1 import api_pb2, api_pb2_grpc, types_pb2
 except ImportError:  # pragma: no cover - before codegen runs
-    sc_telemetry_v1_pb2 = None  # type: ignore[assignment]
-    sc_telemetry_v1_pb2_grpc = None  # type: ignore[assignment]
+    types_pb2 = None  # type: ignore[assignment]
+    api_pb2 = None  # type: ignore[assignment]
+    api_pb2_grpc = None  # type: ignore[assignment]

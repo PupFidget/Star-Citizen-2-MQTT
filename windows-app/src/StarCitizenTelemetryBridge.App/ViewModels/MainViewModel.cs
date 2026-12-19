@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -117,7 +118,6 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 {
     private const int MaxLogEntries = 500;
     private readonly ConfigStore _configStore;
-    private readonly LiveEnvVarService _liveEnvService;
     private readonly StartupRegistryService _startupService;
     private readonly BridgeWorkerClient _worker;
     private readonly EntityCatalog _catalog;
@@ -129,7 +129,6 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     public MainViewModel()
     {
         _configStore = new ConfigStore();
-        _liveEnvService = new LiveEnvVarService();
         _startupService = new StartupRegistryService();
         _worker = new BridgeWorkerClient();
         _catalog = EntityCatalogLoader.LoadFromBaseDirectory();
@@ -153,7 +152,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     public IReadOnlyList<string> WsSchemes { get; } = ["ws", "wss"];
     public IReadOnlyList<string> TransportModes { get; } = ["ws", "mqtt", "both"];
-    public IReadOnlyList<string> MockScenarios { get; } = ["5x_cycle", "4x_cycle", "on_foot", "vitals_alert", "high_rate"];
+    public IReadOnlyList<string> MockScenarios { get; } = ["flight_cycle", "on_foot", "vitals_alert", "high_rate"];
     public IReadOnlyList<string> LogLevels { get; } = ["DEBUG", "INFO", "WARNING", "ERROR"];
     public IReadOnlyList<string> ThemeOptions { get; } = ["System", "Light", "Dark"];
 
@@ -181,16 +180,25 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty] private string _grpcTarget = "127.0.0.1:2942";
     [ObservableProperty] private double _spawnTimeoutSeconds = 15.0;
 
-    // Star Citizen gRPC & USER.cfg status
-    [ObservableProperty] private bool _liveEnvVarEnabled;
+    // Star Citizen 5.0 LIVE telemetry passphrase & optional USER.cfg status
+    [ObservableProperty] private string _telemetryPassphrase = "";
+    [ObservableProperty] private bool _revealPassphrase;
+    [ObservableProperty] private string _passphraseValidationError = "";
+    [ObservableProperty] private bool _hasPassphraseValidationError;
+    [ObservableProperty] private bool _hasAuthError;
+    [ObservableProperty] private string _authErrorMessage = "";
+    [ObservableProperty] private string _connectionState = "disconnected";
+    [ObservableProperty] private string _sdkVersion = "sc-5.0.4";
     [ObservableProperty] private string _selectedChannelDir = "";
-    [ObservableProperty] private bool _ptuTelemetryEnabled;
-    [ObservableProperty] private bool _ptuActionsEnabled;
+    [ObservableProperty] private bool _userCfgTelemetryEnabled;
+    [ObservableProperty] private bool _userCfgActionsEnabled;
+    [ObservableProperty] private bool _userCfgDebugDisplayInfoEnabled;
     [ObservableProperty] private bool _hasSelectedChannelDir;
     [ObservableProperty] private string _grpcConfigStatusLine = "";
     [ObservableProperty] private bool _showStarCitizenRestartWarning;
     [ObservableProperty] private string _starCitizenRestartWarningText = "";
     [ObservableProperty] private bool _isGrpcPortListening;
+    [ObservableProperty] private string _trayTooltipText = "Star Citizen 2 MQTT (SC2M) — Stopped";
 
     // Live worker telemetry status
     [ObservableProperty] private bool _isBridgeRunning;
@@ -217,9 +225,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     // Sensors & Controls filter properties
     [ObservableProperty] private string _sensorSearchQuery = "";
-    [ObservableProperty] private string _sensorCountSummary = "102 / 102 sensors enabled";
+    [ObservableProperty] private string _sensorCountSummary = "132 / 132 sensors enabled";
     [ObservableProperty] private string _controlSearchQuery = "";
-    [ObservableProperty] private string _controlCountSummary = "23 / 23 controls enabled";
+    [ObservableProperty] private string _controlCountSummary = "26 / 26 controls enabled";
 
     // Performance & Privacy
     [ObservableProperty] private double _maxHz = 5.0;
@@ -228,12 +236,13 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty] private string _rateWarningTitle = "";
     [ObservableProperty] private string _rateWarningMessage = "";
     [ObservableProperty] private bool _exposeUecBalance = true;
+    [ObservableProperty] private bool _exposePlayerName;
     [ObservableProperty] private bool _stripEntityIds = true;
     [ObservableProperty] private bool _scrubLanIpsInLogs;
 
     // Testing & Logs
     [ObservableProperty] private bool _mockMode;
-    [ObservableProperty] private string _mockScenario = "5x_cycle";
+    [ObservableProperty] private string _mockScenario = "flight_cycle";
     [ObservableProperty] private string _recordPath = "";
     [ObservableProperty] private string _replayPath = "";
     [ObservableProperty] private double _replaySpeed = 1.0;
@@ -251,6 +260,24 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     partial void OnLastWorkerErrorChanged(string value)
     {
         HasWorkerError = !string.IsNullOrWhiteSpace(value);
+        RefreshChecklist();
+    }
+
+    partial void OnTelemetryPassphraseChanged(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            PassphraseValidationError = "";
+            HasPassphraseValidationError = false;
+        }
+        else
+        {
+            var (isValid, _, err) = SecurityHelpers.ValidateTelemetryPassphrase(value);
+            PassphraseValidationError = isValid ? "" : (err ?? "Invalid passphrase.");
+            HasPassphraseValidationError = !isValid;
+        }
+        HasAuthError = false;
+        AuthErrorMessage = "";
         RefreshChecklist();
     }
 
@@ -309,15 +336,17 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         MqttPassword = s.MqttPassword;
         MqttSsl = s.MqttSsl;
         GrpcTarget = s.GrpcTarget;
+        TelemetryPassphrase = s.TelemetryPassphrase;
         SpawnTimeoutSeconds = s.SpawnTimeoutSeconds;
         SelectedChannelDir = s.SelectedStarCitizenChannelDir;
         MaxHz = s.MaxHz;
         GravityDeadband = s.GravityDeadband;
         ExposeUecBalance = s.ExposeUecBalance;
+        ExposePlayerName = s.ExposePlayerName;
         StripEntityIds = s.StripEntityIds;
         ScrubLanIpsInLogs = s.ScrubLanIpsInLogs;
         MockMode = s.MockMode;
-        MockScenario = s.MockScenario;
+        MockScenario = s.MockScenario is "5x_cycle" or "4x_cycle" or "" ? "flight_cycle" : s.MockScenario;
         RecordPath = s.RecordPath;
         ReplayPath = s.ReplayPath;
         ReplaySpeed = s.ReplaySpeed;
@@ -358,11 +387,13 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             MqttPassword = MqttPassword,
             MqttSsl = MqttSsl,
             GrpcTarget = string.IsNullOrWhiteSpace(GrpcTarget) ? "127.0.0.1:2942" : GrpcTarget.Trim(),
+            TelemetryPassphrase = TelemetryPassphrase.Trim(),
             SpawnTimeoutSeconds = Math.Clamp(SpawnTimeoutSeconds, 3.0, 120.0),
             SelectedStarCitizenChannelDir = SelectedChannelDir.Trim(),
             MaxHz = Math.Clamp(MaxHz, 0.5, 20.0),
             GravityDeadband = Math.Clamp(GravityDeadband, 0.0, 0.1),
             ExposeUecBalance = ExposeUecBalance,
+            ExposePlayerName = ExposePlayerName,
             StripEntityIds = StripEntityIds,
             ScrubLanIpsInLogs = ScrubLanIpsInLogs,
             DisabledSensors = disabledSensors,
@@ -390,7 +421,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         var disabledControls = new HashSet<string>(Settings.DisabledControls, StringComparer.Ordinal);
 
         var sensorItems = _catalog.Entities.Where(e => e.Kind == "sensor").ToList();
-        foreach (var cat in _catalog.Categories.Where(c => c.Id != "controls_5x"))
+        foreach (var cat in _catalog.Categories.Where(c => c.Id != "ship_controls"))
         {
             var items = sensorItems
                 .Where(e => string.Equals(e.Category, cat.Name, StringComparison.OrdinalIgnoreCase))
@@ -516,23 +547,91 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         SaveFeedbackMessage = "Generated new 256-bit Bearer Token. Paste the exact same token into your HA App 'ws_token' option and click Save & Apply.";
     }
 
+    private static bool TrySetClipboardText(string text)
+    {
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            try
+            {
+                Clipboard.SetDataObject(text, copy: true);
+                return true;
+            }
+            catch (COMException)
+            {
+                Thread.Sleep(30);
+            }
+            catch (ExternalException)
+            {
+                Thread.Sleep(30);
+            }
+        }
+
+        // Fall back without flushing if a clipboard monitor immediately locks after WM_CLIPBOARDUPDATE.
+        try
+        {
+            Clipboard.SetDataObject(text, copy: false);
+            return true;
+        }
+        catch (COMException)
+        {
+            return false;
+        }
+        catch (ExternalException)
+        {
+            return false;
+        }
+    }
+
     [RelayCommand]
     private void CopyBearerToken()
     {
         if (!string.IsNullOrEmpty(WsToken))
         {
-            Clipboard.SetText(WsToken);
-            SaveFeedbackMessage = "Bearer Token copied to clipboard.";
+            SaveFeedbackMessage = TrySetClipboardText(WsToken)
+                ? "Bearer Token copied to clipboard."
+                : "Windows clipboard is busy (locked by another app). Please click Copy again.";
         }
     }
 
-    [RelayCommand]
-    private void ToggleLiveEnvVar()
+    private static string? TryGetClipboardText()
     {
-        var target = !LiveEnvVarEnabled;
-        _liveEnvService.SetEnabled(target);
-        RefreshStarCitizenStatus();
-        CheckRunningProcessesWarning();
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            try
+            {
+                return Clipboard.ContainsText() ? Clipboard.GetText() : string.Empty;
+            }
+            catch (COMException)
+            {
+                Thread.Sleep(30);
+            }
+            catch (ExternalException)
+            {
+                Thread.Sleep(30);
+            }
+        }
+        return null;
+    }
+
+    [RelayCommand]
+    private void PasteTelemetryPassphrase()
+    {
+        var text = TryGetClipboardText();
+        if (text is null)
+        {
+            SaveFeedbackMessage = "Windows clipboard is busy (locked by another app). Please click Paste again.";
+            return;
+        }
+        var trimmed = text.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            SaveFeedbackMessage = "Clipboard does not contain text. Copy the Game Telemetry Passphrase in Star Citizen first.";
+            return;
+        }
+        TelemetryPassphrase = trimmed;
+        SaveFeedbackMessage = HasPassphraseValidationError
+            ? PassphraseValidationError
+            : "Game Telemetry Passphrase pasted. Click Save & Apply.";
     }
 
     [RelayCommand]
@@ -540,19 +639,24 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         if (string.IsNullOrWhiteSpace(SelectedChannelDir))
         {
-            GrpcConfigStatusLine = "Select or browse to a Star Citizen channel folder (e.g. PTU or LIVE) first.";
+            GrpcConfigStatusLine = "Select or browse to a Star Citizen channel folder (e.g. LIVE) first.";
             return;
         }
 
         try
         {
-            var status = UserCfgService.ApplyTelemetrySettings(SelectedChannelDir, PtuTelemetryEnabled, PtuActionsEnabled);
-            PtuTelemetryEnabled = status.TelemetryEnabled;
-            PtuActionsEnabled = status.TriggerActionsEnabled;
+            var status = UserCfgService.ApplyTelemetrySettings(
+                SelectedChannelDir,
+                UserCfgTelemetryEnabled,
+                UserCfgActionsEnabled,
+                UserCfgDebugDisplayInfoEnabled);
+            UserCfgTelemetryEnabled = status.TelemetryEnabled;
+            UserCfgActionsEnabled = status.TriggerActionsEnabled;
+            UserCfgDebugDisplayInfoEnabled = status.DebugDisplayInfoEnabled;
             HasSelectedChannelDir = status.DirectoryValid;
             RefreshStarCitizenStatus();
             CheckRunningProcessesWarning();
-            SaveFeedbackMessage = $"Updated USER.cfg safely (backup saved as USER.cfg.bak).";
+            SaveFeedbackMessage = "Updated USER.cfg safely (backup saved as USER.cfg.bak).";
         }
         catch (Exception ex)
         {
@@ -563,8 +667,6 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand]
     private void RefreshStarCitizenStatus()
     {
-        LiveEnvVarEnabled = _liveEnvService.IsEnabled();
-
         DetectedChannelDirectories.Clear();
         foreach (var dir in UserCfgService.DetectChannelDirectories())
         {
@@ -573,7 +675,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         if (string.IsNullOrWhiteSpace(SelectedChannelDir) && DetectedChannelDirectories.Count > 0)
         {
-            SelectedChannelDir = DetectedChannelDirectories.FirstOrDefault(d => d.EndsWith("PTU", StringComparison.OrdinalIgnoreCase))
+            SelectedChannelDir = DetectedChannelDirectories.FirstOrDefault(d => d.EndsWith("LIVE", StringComparison.OrdinalIgnoreCase))
                 ?? DetectedChannelDirectories[0];
         }
 
@@ -587,27 +689,27 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         HasSelectedChannelDir = cfgStatus.DirectoryValid;
         if (cfgStatus.DirectoryValid && cfgStatus.Exists)
         {
-            PtuTelemetryEnabled = cfgStatus.TelemetryEnabled;
-            PtuActionsEnabled = cfgStatus.TriggerActionsEnabled;
+            UserCfgTelemetryEnabled = cfgStatus.TelemetryEnabled;
+            UserCfgActionsEnabled = cfgStatus.TriggerActionsEnabled;
+            UserCfgDebugDisplayInfoEnabled = cfgStatus.DebugDisplayInfoEnabled;
         }
 
-        var envLabel = LiveEnvVarEnabled ? "Enabled (HKCU)" : "Disabled";
-        var ptuLabel = !cfgStatus.DirectoryValid
+        var cfgLabel = !cfgStatus.DirectoryValid
             ? "No channel folder selected"
             : cfgStatus.Exists
-                ? $"telemetry={(cfgStatus.TelemetryEnabled ? "1" : "0")}, actions={(cfgStatus.TriggerActionsEnabled ? "1" : "0")}"
+                ? $"telemetry={(cfgStatus.TelemetryEnabled ? "1" : "0")}, actions={(cfgStatus.TriggerActionsEnabled ? "1" : "0")}, debug={(cfgStatus.DebugDisplayInfoEnabled ? "1" : "0")}"
                 : "USER.cfg not created yet";
         var portLabel = IsGrpcPortListening ? "Listening on :2942" : "Waiting for Star Citizen (:2942)";
-        GrpcConfigStatusLine = $"LIVE 4.x env var: {envLabel}  •  PTU USER.cfg: {ptuLabel}  •  Local gRPC: {portLabel}";
+        GrpcConfigStatusLine = $"Star Citizen 5.0 LIVE ({SdkVersion})  •  USER.cfg: {cfgLabel}  •  Local gRPC: {portLabel}";
     }
 
     private void CheckRunningProcessesWarning()
     {
-        var procs = LiveEnvVarService.GetRunningStarCitizenProcesses();
+        var procs = UserCfgService.GetRunningStarCitizenProcesses();
         if (procs.Count > 0)
         {
             ShowStarCitizenRestartWarning = true;
-            StarCitizenRestartWarningText = $"Detected running process(es): {string.Join(", ", procs)}. Completely quit and restart the RSI Launcher / Star Citizen so the updated telemetry configuration takes effect.";
+            StarCitizenRestartWarningText = $"Detected running process(es): {string.Join(", ", procs)}. Completely quit and restart the RSI Launcher / Star Citizen so the updated USER.cfg settings take effect.";
         }
         else
         {
@@ -618,12 +720,16 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     private void RefreshChecklist()
     {
-        var scConfigured = LiveEnvVarEnabled || (HasSelectedChannelDir && PtuTelemetryEnabled);
+        var scConfigured = !string.IsNullOrWhiteSpace(TelemetryPassphrase) && !HasPassphraseValidationError;
         var haConfigured = string.Equals(Transport, "mqtt", StringComparison.OrdinalIgnoreCase)
             ? !string.IsNullOrWhiteSpace(MqttHost)
             : !string.IsNullOrWhiteSpace(HaHost) && !string.IsNullOrWhiteSpace(WsToken);
 
-        ChecklistStarCitizenState = scConfigured ? ChecklistItemState.Completed : ChecklistItemState.Pending;
+        ChecklistStarCitizenState = HasAuthError || HasPassphraseValidationError
+            ? ChecklistItemState.Error
+            : scConfigured
+                ? ChecklistItemState.Completed
+                : ChecklistItemState.Pending;
         ChecklistHaConfigState = haConfigured ? ChecklistItemState.Completed : ChecklistItemState.Pending;
         ChecklistBridgeState = HasWorkerError && !IsBridgeRunning
             ? ChecklistItemState.Error
@@ -631,7 +737,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 ? ChecklistItemState.Completed
                 : ChecklistItemState.Pending;
 
-        ChecklistOverallState = ChecklistBridgeState == ChecklistItemState.Error || HasWorkerError
+        ChecklistOverallState = ChecklistStarCitizenState == ChecklistItemState.Error || ChecklistBridgeState == ChecklistItemState.Error || HasWorkerError
             ? ChecklistItemState.Error
             : (scConfigured && haConfigured && IsBridgeRunning)
                 ? ChecklistItemState.Completed
@@ -639,7 +745,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         HasChecklistPending = !(scConfigured && haConfigured && IsBridgeRunning);
         ChecklistSummary =
-            $"[{(scConfigured ? "✓" : "1")}] Star Citizen telemetry enabled   " +
+            $"[{(scConfigured && !HasAuthError ? "✓" : "1")}] Star Citizen 5.0 passphrase set   " +
             $"[{(haConfigured ? "✓" : "2")}] HA host & bearer token set   " +
             $"[{(IsBridgeRunning ? "✓" : "3")}] Bridge running";
     }
@@ -703,7 +809,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
         catch (Exception ex)
         {
-            LastWorkerError = ScrubLive(ex.Message, [updated.WsToken, updated.MqttPassword]);
+            LastWorkerError = ScrubLive(ex.Message, [updated.WsToken, updated.MqttPassword, updated.TelemetryPassphrase]);
             SaveFeedbackMessage = $"Failed to start bridge: {LastWorkerError}";
         }
         RefreshChecklist();
@@ -716,6 +822,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         IsBridgeRunning = false;
         BridgeStateLabel = "Stopped";
         HaConnectionLabel = "Disconnected";
+        TrayTooltipText = "SC2M — Stopped";
         SaveFeedbackMessage = "Bridge stopped.";
         RefreshChecklist();
     }
@@ -755,11 +862,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand]
     private void CopyDiagnostics()
     {
-        var secrets = new[] { WsToken, MqttPassword };
+        var secrets = new[] { WsToken, MqttPassword, TelemetryPassphrase };
         var exportLanMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var sb = new StringBuilder();
         sb.AppendLine("=== Star Citizen 2 MQTT (SC2M) Diagnostics (Redacted) ===");
-        sb.AppendLine($"Bridge: {BridgeStateLabel} | Patch: {PatchModeLabel} | Game: {GameStateLabel} | HA WS: {HaConnectionLabel} ({FrameRateHz:0.0} Hz)");
+        sb.AppendLine($"Bridge: {BridgeStateLabel} | SDK: {SdkVersion} | State: {ConnectionState} | Game: {GameStateLabel} | HA WS: {HaConnectionLabel} ({FrameRateHz:0.0} Hz)");
         sb.AppendLine($"gRPC Status: {GrpcConfigStatusLine}");
         sb.AppendLine($"Config: {ConfigStore.ExportRedactedJson(CollectSettings())}");
         sb.AppendLine("=== Recent Logs ===");
@@ -767,8 +874,10 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         {
             sb.AppendLine(entry.FormattedLine);
         }
-        Clipboard.SetText(PrivacyScrubber.Scrub(sb.ToString(), secrets, scrubLanIps: true, lanIpMap: exportLanMap));
-        SaveFeedbackMessage = "Redacted diagnostics copied to clipboard (secrets, usernames, and IPs masked).";
+        var scrubbed = PrivacyScrubber.Scrub(sb.ToString(), secrets, scrubLanIps: true, lanIpMap: exportLanMap);
+        SaveFeedbackMessage = TrySetClipboardText(scrubbed)
+            ? "Redacted diagnostics copied to clipboard (secrets, usernames, and IPs masked)."
+            : "Windows clipboard is busy (locked by another app). Please click Copy again.";
     }
 
     [RelayCommand]
@@ -819,27 +928,56 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         Application.Current?.Dispatcher.Invoke(() =>
         {
+            var secrets = new[] { WsToken, MqttPassword, TelemetryPassphrase };
             IsBridgeRunning = ev.Running;
+            ConnectionState = ev.ConnectionState;
+            SdkVersion = string.IsNullOrWhiteSpace(ev.SdkVersion) ? "sc-5.0.4" : ev.SdkVersion;
             BridgeStateLabel = ev.Running ? (ev.SourceMode == "mock" ? "Running (Mock)" : "Running") : "Stopped";
-            PatchModeLabel = ev.PatchMode switch
+            PatchModeLabel = ev.GameConnected
+                ? (ev.ActionsSupported ? $"5.0 LIVE ({SdkVersion}) · Controls On" : $"5.0 LIVE ({SdkVersion}) · Telemetry Only")
+                : $"5.0 LIVE ({SdkVersion})";
+
+            if (ev.ConnectionState == "auth_failed")
             {
-                "5.x" => ev.ActionsSupported ? "5.0 PTU (Actions Enabled)" : "5.x (Read-Only)",
-                "4.x" => "LIVE 4.x (Read-Only)",
-                _ => "Waiting for Telemetry",
-            };
-            GameStateLabel = ev.GameConnected
-                ? (ev.GameSpawned ? "Connected & Spawned" : "Connected (In Menu)")
-                : "Waiting for Star Citizen (:2942)";
+                GameStateLabel = "Authentication Failed — Invalid Passphrase";
+                HasAuthError = true;
+                AuthErrorMessage = string.IsNullOrWhiteSpace(ev.AuthError)
+                    ? "Star Citizen rejected the Game Telemetry Passphrase. Copy the current passphrase from Options → Comms, FOIP, VR & Head Tracking and click Save & Apply."
+                    : ScrubLive(ev.AuthError, secrets);
+                TrayTooltipText = "SC2M — Auth Failed (Check Passphrase)";
+            }
+            else
+            {
+                HasAuthError = false;
+                AuthErrorMessage = "";
+                GameStateLabel = ev.ConnectionState switch
+                {
+                    "rate_limited" => "Rate Limited — Retrying shortly",
+                    "telemetry_disabled" => "Telemetry Disabled In-Game",
+                    "connected" => ev.GameSpawned ? "Connected & Spawned (5.0 LIVE)" : "Connected — In Menu (5.0 LIVE)",
+                    _ => ev.GameConnected
+                        ? (ev.GameSpawned ? "Connected & Spawned (5.0 LIVE)" : "Connected — In Menu (5.0 LIVE)")
+                        : "Waiting for Star Citizen (:2942)",
+                };
+                TrayTooltipText = !ev.Running
+                    ? "SC2M — Stopped"
+                    : ev.GameConnected
+                        ? "SC2M — Connected (5.0 LIVE)"
+                        : ev.ConnectionState == "telemetry_disabled"
+                            ? "SC2M — Telemetry Disabled In-Game"
+                            : "SC2M — Waiting for Star Citizen";
+            }
+
             HaConnectionLabel = ev.WsConnected ? "Connected (Authenticated)" : (ev.MqttConnected ? "Connected (MQTT)" : "Connecting / Offline");
             FrameRateHz = ev.FrameRateHz;
-            LastWorkerError = ScrubLive(ev.Error, [WsToken, MqttPassword]);
+            LastWorkerError = ScrubLive(ev.Error, secrets);
             RefreshChecklist();
         });
     }
 
     private void OnWorkerLogReceived(WorkerLogEvent ev)
     {
-        var secrets = new[] { WsToken, MqttPassword };
+        var secrets = new[] { WsToken, MqttPassword, TelemetryPassphrase };
         var cleanLogger = ScrubLive(ev.Logger, secrets);
         var cleanMessage = ScrubLive(ev.Message, secrets);
         Application.Current?.Dispatcher.Invoke(() =>
@@ -872,6 +1010,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             IsBridgeRunning = false;
             BridgeStateLabel = exitCode == 0 ? "Stopped" : $"Exited ({exitCode})";
             HaConnectionLabel = "Disconnected";
+            TrayTooltipText = exitCode == 0 ? "SC2M — Stopped" : $"SC2M — Exited ({exitCode})";
             RefreshChecklist();
         });
     }

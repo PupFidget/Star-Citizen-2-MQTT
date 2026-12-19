@@ -1,5 +1,42 @@
 # Changelog
 
+## [2.0.0] - 2026-12-19
+
+### Breaking Changes
+
+- Migrated SC2M exclusively to **Star Citizen 5.0 LIVE** using Cloud Imperium Games' official Telemetry SDK (**`sc-5.0.4`**, schema `sc.game.telemetry.v1` in `proto/sc/game/telemetry/v1/{types,api}.proto`).
+- Removed Star Citizen `4.x` protocol support, `GRPC_CLIENT_SERVER_ENABLED` environment-variable management (`LiveEnvVarService.cs`), `4x_cycle` mock scenario, and legacy `proto/sc_telemetry_v1.proto`.
+- Added mandatory **Game Telemetry Passphrase** authentication (`authorization: Bearer <passphrase>` metadata) required by Star Citizen 5.0 LIVE on `127.0.0.1:2942`.
+- Upgraded shared contract schema to `2.0.0` (`shared/contract/sc_telemetry_contract.schema.json`) and replaced `sensor.sc_bridge_patch_mode` with `sensor.sc_bridge_connection_state` and `sensor.sc_bridge_sdk_version`.
+- Replaced legacy community action IDs with `26` official verified non-combat, non-destructive Star Citizen 5.0 LIVE actions (`18` switches and `8` buttons) and renamed control category ID from `controls_5x` to `ship_controls`.
+- Renamed `ACTIONS_UNAVAILABLE` / `UNSUPPORTED_PATCH_MODE` rejections to `ACTIONS_DISABLED`, and renamed the default mock scenario to `flight_cycle` (keeping `5x_cycle` alias where applicable).
+
+### Added
+
+- DPAPI-encrypted **Game Telemetry Passphrase** input on the Windows **Server & gRPC** page with reveal toggle, resilient Paste button, ASCII/128-byte validation, and inline instructions for **Options → Comms, FOIP, VR & Head Tracking**.
+- Smart `UNAUTHENTICATED` handling (pauses retries until passphrase is updated), `RESOURCE_EXHAUSTED` auth rate-limit backoff, and jittered `UNAVAILABLE` reconnect backoff in `pc-bridge`.
+- New official Star Citizen 5.0 LIVE MQTT Discovery sensors (`158` total entities: `132` sensors/diagnostics + `26` controls): 4 individual shield face sensors, 6 Quantum Travel sensors (`state`, `spool`, `calibration`, `destination`, `eta`, `remaining_distance`), 9 Pilot sensors (`operator_mode`, `location`, `star_system`, `jurisdiction`, `armistice_zone`, `tracked_contract`, `contract_objective`, `crime_stat`, optional `player_name`), and 10 Game Session & Debug sensors on `starcitizen/telemetry/game/state`.
+- `ContractLatch` caching `ContractDetails` by `ActorContract.revision`, and `server.game.telemetry.debug.displayinfo` toggle in the optional `USER.cfg` expander.
+- Privacy toggle **Expose Player Handle** (`ExposePlayerName = false` by default) in **Tools & Logs** and automatic passphrase scrubbing across all loggers and diagnostics.
+- Legal attribution files (`LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt`, `NOTICE`, `THIRD_PARTY_LICENSES.md`) staged into the Windows installer under `licenses/`.
+
+### Changed
+
+- Updated Home Assistant Ingress UI, Lovelace dashboards (`sc_telemetry_dashboard.yaml`, `sc_telemetry_dashboard_native.yaml`), Windows app UI, installer metadata, release workflow, and all public documentation to Star Citizen 5.0 LIVE (`sc-5.0.4`) and version `2.0.0`.
+- Rewrote `README.md` (and synced `ha-app/sc_telemetry/README.md`) with a top-positioned Quick Start and CIG Developer Terms attribution.
+- Regenerated `docs/SUPPORTED_FEATURES.md` directly from `shared/contract/entity_catalog.json` for all `158` entities.
+- Updated **Controls** page notice to reflect Cloud Imperium Games Developer Terms Section 4 (deliberate player input only).
+- Switched IFCS switch state templates and idempotency checks to use `Availability.active`.
+
+### Removed
+
+- Removed legacy `proto/sc_telemetry_v1.proto`, old protobuf stubs, `LiveEnvVarService.cs`, and unofficial community API reference files.
+
+### Fixed
+
+- Added retry-based clipboard helper (`TrySetClipboardText` and `TryGetClipboardText`) in `MainViewModel.cs` to prevent `OpenClipboard Failed (0x800401D0)` crashes when clipboard monitors temporarily lock the clipboard.
+- Masked user profile paths in `%APPDATA%\StarCitizenTelemetryBridge\crash.log` error dialogs.
+
 ## [1.1.4] - 2026-12-16
 
 ### Changed
@@ -133,6 +170,7 @@
 - **Windows 11 Desktop App & Per-User Installer (`windows-app/`, `windows-installer/`):** `.NET 9` Fluent UI + System Tray configuration app, 256-bit CSPRNG Bearer Token generator with DPAPI encryption, atomic `USER.cfg` editor, PyInstaller `--onedir` (`upx=False`) bundled worker, and WiX per-user `.msi` installer.
 - **Dashboards, Tests & CI (`dashboards/`, `tests/`, `.github/workflows/release.yml`):** Material Symbols and pure-native Lovelace Sections dashboards, Dockerized end-to-end integration tests, `pip-audit` and NuGet vulnerability audits, `.gitignore` hardening, and automated GitHub Releases.
 
+[2.0.0]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.4...v2.0.0
 [1.1.4]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.1...v1.1.2

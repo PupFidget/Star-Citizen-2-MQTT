@@ -1,6 +1,6 @@
 name: "Star Citizen 2 MQTT"
-description: "Star Citizen 2 MQTT (SC2M): receives PC telemetry over WebSocket, publishes MQTT Discovery, and serves an Ingress UI."
-version: "1.1.0"
+description: "Star Citizen 2 MQTT (SC2M) for Star Citizen 5.0 LIVE (SDK sc-5.0.4): receives PC telemetry over WebSocket, publishes MQTT Discovery, and serves an Ingress UI."
+version: "2.0.0"
 slug: "sc_telemetry"
 url: "https://github.com/PupFidget/Star-Citizen-2-MQTT"
 init: false

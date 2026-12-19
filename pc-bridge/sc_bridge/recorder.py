@@ -70,8 +70,11 @@ def redact_frame_pii(frame: dict[str, Any]) -> dict[str, Any]:
     actor = redacted.get("actor")
     if isinstance(actor, dict):
         astate = actor.get("state")
-        if isinstance(astate, dict) and "uec_balance" in astate:
-            astate["uec_balance"] = None
+        if isinstance(astate, dict):
+            if "uec_balance" in astate:
+                astate["uec_balance"] = None
+            if "player_name" in astate:
+                astate["player_name"] = ""
 
     vehicle = redacted.get("vehicle")
     if isinstance(vehicle, dict):

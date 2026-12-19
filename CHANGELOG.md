@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.3] - 2026-12-19
+
+### Changed
+
+- Redesigned the Home Assistant Ingress Web UI using Material 3 Expressive patterns: adaptive two-pane layout, borderless tonal surface hierarchy, state-driven Hero Status card with integrated Test Simulator controls, segmented System Connections list, thick linear progress indicators with stop-dots, and a dedicated Overview / Inspector view switcher.
+
 ## [2.0.2] - 2026-12-19
 
 ### Fixed
@@ -184,6 +190,7 @@
 - **Windows 11 Desktop App & Per-User Installer (`windows-app/`, `windows-installer/`):** `.NET 9` Fluent UI + System Tray configuration app, 256-bit CSPRNG Bearer Token generator with DPAPI encryption, atomic `USER.cfg` editor, PyInstaller `--onedir` (`upx=False`) bundled worker, and WiX per-user `.msi` installer.
 - **Dashboards, Tests & CI (`dashboards/`, `tests/`, `.github/workflows/release.yml`):** Material Symbols and pure-native Lovelace Sections dashboards, Dockerized end-to-end integration tests, `pip-audit` and NuGet vulnerability audits, `.gitignore` hardening, and automated GitHub Releases.
 
+[2.0.3]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v2.0.0...main
 [2.0.2]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v2.0.0...main
 [2.0.1]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v2.0.0...main
 [2.0.0]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.4...v2.0.0

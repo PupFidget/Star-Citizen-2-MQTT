@@ -7,6 +7,9 @@
     err: "M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 12.3-1.4 1.4L12 13.4l-2.3 2.3-1.4-1.4L10.6 12 8.3 9.7l1.4-1.4L12 10.6l2.3-2.3 1.4 1.4L13.4 12Z",
     idle: "M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8Zm.75-13h-1.5v5.31l4.28 2.57.75-1.23-3.53-2.12Z",
     live: "M12 4a8 8 0 0 1 7.45 5.1l-1.85.74A6 6 0 0 0 6.4 9.84l-1.85-.74A8 8 0 0 1 12 4Zm0 16a8 8 0 0 1-7.45-5.1l1.85-.74a6 6 0 0 0 11.2 0l1.85.74A8 8 0 0 1 12 20Zm0-10a2 2 0 1 1-2 2 2 2 0 0 1 2-2Z",
+    play: "M8 5.14v13.72a1 1 0 0 0 1.52.85l10.8-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z",
+    stop: "M7 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z",
+    rocket: "M12 2.5C9.3 5.2 8 8.7 8 12.2v1.6l-2.6 2.6v2.1l3.6-1 1 1h4l1-1 3.6 1v-2.1L16 13.8v-1.6c0-3.5-1.3-7-4-9.7Zm0 6a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6ZM10.5 20h3l-1.5 2.5Z",
     ship: "M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5Z",
     pilot: "M12 4a4 4 0 1 1-4 4 4 4 0 0 1 4-4Zm0 10c4.42 0 8 1.79 8 4v2H4v-2c0-2.21 3.58-4 8-4Z",
   };
@@ -59,6 +62,7 @@
     telemetry: null,
     history: [],
     selectedHistoryEntry: null,
+    activeView: "overview",
     activeTab: "normalized",
     searchQuery: "",
     paused: false,
@@ -85,8 +89,27 @@
   const el = {
     srAnnouncer: document.getElementById("srAnnouncer"),
     appVersionBadge: document.getElementById("appVersionBadge"),
-    patchModeBadge: document.getElementById("patchModeBadge"),
     uiSocketBadge: document.getElementById("uiSocketBadge"),
+    viewOverview: document.getElementById("viewOverview"),
+    viewInspector: document.getElementById("viewInspector"),
+    viewTabs: Array.from(document.querySelectorAll("[data-view]")),
+    openInspectorBtn: document.getElementById("openInspectorBtn"),
+    heroCard: document.getElementById("heroCard"),
+    heroEmblem: document.getElementById("heroEmblem"),
+    heroTitle: document.getElementById("heroTitle"),
+    heroSubtitle: document.getElementById("heroSubtitle"),
+    mockScenarioSelect: document.getElementById("mockScenarioSelect"),
+    mockToggleBtn: document.getElementById("mockToggleBtn"),
+    mockModeHint: document.getElementById("mockModeHint"),
+    idleTelemetryCard: document.getElementById("idleTelemetryCard"),
+    idleTelemetryBody: document.getElementById("idleTelemetryBody"),
+    liveTelemetryWrap: document.getElementById("liveTelemetryWrap"),
+    shipSubheading: document.getElementById("shipSubheading"),
+    shipModeChip: document.getElementById("shipModeChip"),
+    shipSummaryBody: document.getElementById("shipSummaryBody"),
+    pilotSubheading: document.getElementById("pilotSubheading"),
+    pilotStateChip: document.getElementById("pilotStateChip"),
+    pilotSummaryBody: document.getElementById("pilotSummaryBody"),
     tileMqtt: document.getElementById("tileMqtt"),
     statMqtt: document.getElementById("statMqtt"),
     statMqttSub: document.getElementById("statMqttSub"),
@@ -99,14 +122,10 @@
     tileActions: document.getElementById("tileActions"),
     statActions: document.getElementById("statActions"),
     statActionsSub: document.getElementById("statActionsSub"),
-    mockScenarioSelect: document.getElementById("mockScenarioSelect"),
-    mockToggleBtn: document.getElementById("mockToggleBtn"),
-    mockModeHint: document.getElementById("mockModeHint"),
+    streamRateValue: document.getElementById("streamRateValue"),
+    lastUpdateTime: document.getElementById("lastUpdateTime"),
+    sdkVersionSub: document.getElementById("sdkVersionSub"),
     lastFrameMeta: document.getElementById("lastFrameMeta"),
-    shipAvailPill: document.getElementById("shipAvailPill"),
-    shipSummaryBody: document.getElementById("shipSummaryBody"),
-    pilotAvailPill: document.getElementById("pilotAvailPill"),
-    pilotSummaryBody: document.getElementById("pilotSummaryBody"),
     inspectorPausedPill: document.getElementById("inspectorPausedPill"),
     returnLiveBtn: document.getElementById("returnLiveBtn"),
     pauseInspectorBtn: document.getElementById("pauseInspectorBtn"),
@@ -143,27 +162,31 @@
     return svg;
   }
 
-  function setChip(node, tone, iconKey, label) {
+  function setBadge(node, tone, iconKey, label) {
     if (!node) return;
-    node.className = `m3-chip chip-${tone}`;
+    node.className = `m3-badge badge-${tone}`;
     node.textContent = "";
-    node.appendChild(makeIcon(iconKey));
+    node.appendChild(makeIcon(iconKey, 16));
     const span = document.createElement("span");
-    span.className = "chip-label";
+    span.className = "badge-label";
     span.textContent = label;
     node.appendChild(span);
   }
 
-  function setTile(tileNode, valueNode, subNode, tone, valueText, subText) {
-    if (tileNode) {
-      tileNode.className = `ha-tile tile-${tone}`;
-    }
-    if (valueNode) {
-      valueNode.textContent = valueText;
-    }
-    if (subNode) {
-      subNode.textContent = subText;
-    }
+  function setConnectionRow(rowNode, stateNode, subNode, tone, stateText, subText) {
+    if (rowNode) rowNode.className = `seg-row tone-${tone}`;
+    if (stateNode) stateNode.textContent = stateText;
+    if (subNode) subNode.textContent = subText;
+  }
+
+  function setMockButton(running) {
+    el.mockToggleBtn.classList.toggle("is-running", running);
+    el.mockToggleBtn.textContent = "";
+    el.mockToggleBtn.appendChild(makeIcon(running ? "stop" : "play", 18));
+    const lbl = document.createElement("span");
+    lbl.className = "btn-label";
+    lbl.textContent = running ? "Stop simulator" : "Start simulator";
+    el.mockToggleBtn.appendChild(lbl);
   }
 
   function parseColorLuminance(cssColor) {
@@ -229,7 +252,7 @@
   }
 
   function formatTime(isoStr) {
-    if (!isoStr) return "";
+    if (!isoStr) return "—";
     const dt = new Date(isoStr);
     if (Number.isNaN(dt.getTime())) return isoStr;
     return new Intl.DateTimeFormat(undefined, {
@@ -274,25 +297,52 @@
       head.appendChild(lbl);
       head.appendChild(val);
 
+      const clamped = percent === null || percent === undefined ? 0 : Math.max(0, Math.min(100, Math.round(percent)));
       const track = document.createElement("div");
-      track.className = "meter-track";
+      track.className = `meter-track tone-${meterTone(percent)}`;
       track.setAttribute("role", "progressbar");
       track.setAttribute("aria-label", label);
       track.setAttribute("aria-valuemin", "0");
       track.setAttribute("aria-valuemax", "100");
-      const clamped = percent === null || percent === undefined ? 0 : Math.max(0, Math.min(100, Math.round(percent)));
       track.setAttribute("aria-valuenow", String(clamped));
 
       const fill = document.createElement("div");
-      fill.className = `meter-fill tone-${meterTone(percent)}`;
-      fill.style.width = `${clamped}%`;
+      fill.className = "meter-fill";
+      fill.style.flex = `${clamped} 0 0`;
+      if (clamped === 0) fill.style.display = "none";
+
+      const rem = document.createElement("div");
+      rem.className = "meter-remainder";
+      rem.style.flex = `${100 - clamped} 0 0`;
+      if (clamped >= 100) rem.style.display = "none";
+
       track.appendChild(fill);
+      track.appendChild(rem);
 
       item.appendChild(head);
       item.appendChild(track);
       grid.appendChild(item);
     }
     return grid;
+  }
+
+  function createCalloutPair(items) {
+    const pair = document.createElement("div");
+    pair.className = "callout-pair";
+    for (const [label, value] of items) {
+      const tile = document.createElement("div");
+      tile.className = "callout-tile";
+      const lbl = document.createElement("span");
+      lbl.className = "callout-label";
+      lbl.textContent = label;
+      const val = document.createElement("span");
+      val.className = "callout-value";
+      val.textContent = value;
+      tile.appendChild(lbl);
+      tile.appendChild(val);
+      pair.appendChild(tile);
+    }
+    return pair;
   }
 
   function createMetricList(items) {
@@ -312,13 +362,52 @@
     return dl;
   }
 
-  function renderEmptyState(container, iconKey, message) {
-    container.className = "empty-state";
-    container.textContent = "";
-    container.appendChild(makeIcon(iconKey, 20));
-    const p = document.createElement("span");
-    p.textContent = message;
-    container.appendChild(p);
+  function updateHero(st, ship, pilot) {
+    const connState = (st && st.connection_state) || "disconnected";
+    let tone = "neutral";
+    let iconKey = "idle";
+    let title = "Waiting for Star Citizen";
+    let desc = "Open the Windows Bridge and start Star Citizen 5.0 LIVE.";
+
+    if (connState === "auth_failed") {
+      tone = "err";
+      iconKey = "err";
+      title = "Passphrase rejected";
+      desc = "Copy the Game Telemetry Passphrase in Star Citizen and paste it into Windows Bridge.";
+    } else if (st && st.game_connected && st.game_spawned) {
+      tone = "ok";
+      if (ship) {
+        iconKey = "ship";
+        title = `Flying ${ship.name || ship.class_name || "ship"}`;
+        desc = st.source_mode === "mock"
+          ? "Showing sample telemetry from the Test Simulator."
+          : st.actions_supported
+            ? "Receiving live telemetry. 26 ship controls are ready."
+            : "Receiving live telemetry.";
+      } else {
+        iconKey = "pilot";
+        title = "Pilot on foot";
+        desc = pilot && pilot.location_zone
+          ? `Location: ${pilot.location_zone}. Board a ship to view flight data.`
+          : "Board a ship in Star Citizen to view flight data.";
+      }
+    } else if (st && st.game_connected) {
+      tone = "warn";
+      iconKey = "rocket";
+      title = "In Star Citizen menu";
+      desc = "Enter the universe to stream live ship and pilot data.";
+    } else if (st && !st.ws_connected && !st.local_mock_running) {
+      tone = "neutral";
+      iconKey = "idle";
+      title = "Waiting for Windows Bridge";
+      desc = "Start the Windows app on your PC, or run the Test Simulator below.";
+    }
+
+    el.heroCard.className = `hero-card tone-${tone}`;
+    el.heroEmblem.textContent = "";
+    el.heroEmblem.appendChild(makeIcon(iconKey, 28));
+    el.heroTitle.textContent = title;
+    el.heroSubtitle.textContent = desc;
   }
 
   function renderStatus(st) {
@@ -331,19 +420,9 @@
 
     const sdkVer = st.sdk_version || "sc-5.0.4";
     const connState = st.connection_state || "disconnected";
-    if (connState === "auth_failed") {
-      setChip(el.patchModeBadge, "err", "err", "Check passphrase");
-    } else if (connState === "connected" || st.game_connected) {
-      const text = st.actions_supported
-        ? `Connected · Controls active`
-        : `Connected · Telemetry only`;
-      setChip(el.patchModeBadge, "ok", "ok", text);
-    } else {
-      setChip(el.patchModeBadge, "neutral", "idle", `Waiting for game · ${sdkVer}`);
-    }
 
-    // Tile 1: MQTT Broker
-    setTile(
+    // Connection rows
+    setConnectionRow(
       el.tileMqtt,
       el.statMqtt,
       el.statMqttSub,
@@ -352,9 +431,8 @@
       st.mqtt_connected ? "Publishing to Home Assistant" : "Check Mosquitto broker"
     );
 
-    // Tile 2: Windows Bridge
     if (st.ws_connected) {
-      setTile(
+      setConnectionRow(
         el.tileBridge,
         el.statBridge,
         el.statBridgeSub,
@@ -363,55 +441,54 @@
         `Source: ${formatEnum(st.source_mode || "live")}`
       );
     } else if (st.local_mock_running) {
-      setTile(
+      setConnectionRow(
         el.tileBridge,
         el.statBridge,
         el.statBridgeSub,
         "ok",
-        "Test Simulator",
+        "Simulator",
         "Running in Home Assistant"
       );
     } else {
-      setTile(
+      setConnectionRow(
         el.tileBridge,
         el.statBridge,
         el.statBridgeSub,
         "warn",
-        "Disconnected",
-        "Open the Windows app to connect"
+        "Offline",
+        "Open the Windows app"
       );
     }
 
-    // Tile 3: Star Citizen
     if (connState === "auth_failed") {
-      setTile(
+      setConnectionRow(
         el.tileGame,
         el.statGame,
         el.statGameSub,
         "err",
-        "Passphrase rejected",
-        "Update it in Windows Bridge"
+        "Auth error",
+        "Update passphrase in bridge"
       );
     } else if (st.game_connected && st.game_spawned) {
-      setTile(
+      setConnectionRow(
         el.tileGame,
         el.statGame,
         el.statGameSub,
         "ok",
         "In game",
-        "Receiving telemetry data"
+        "Streaming telemetry"
       );
     } else if (st.game_connected) {
-      setTile(
+      setConnectionRow(
         el.tileGame,
         el.statGame,
         el.statGameSub,
         "warn",
-        "Menu or loading",
-        "Spawn to start telemetry"
+        "Menu",
+        "Enter the universe to stream"
       );
     } else {
-      setTile(
+      setConnectionRow(
         el.tileGame,
         el.statGame,
         el.statGameSub,
@@ -421,9 +498,8 @@
       );
     }
 
-    // Tile 4: Ship Controls
     const actionsActive = Boolean(st.game_connected && st.actions_supported);
-    setTile(
+    setConnectionRow(
       el.tileActions,
       el.statActions,
       el.statActionsSub,
@@ -432,22 +508,22 @@
       actionsActive ? "26 safe controls ready" : "Enable actions in game options"
     );
 
-    // Last update meta
+    // Stream details
     const hz = typeof st.frame_rate_hz === "number" ? st.frame_rate_hz.toFixed(1) : "0.0";
-    if (st.last_frame_ts) {
-      el.lastFrameMeta.textContent = `Updated at ${formatTime(st.last_frame_ts)} · ${hz} frames/s`;
-    } else {
-      el.lastFrameMeta.textContent = "Waiting for telemetry data.";
-    }
+    el.streamRateValue.textContent = `${hz} Hz`;
+    el.lastUpdateTime.textContent = st.last_frame_ts ? formatTime(st.last_frame_ts) : "—";
+    el.sdkVersionSub.textContent = `SDK ${sdkVer}`;
+    el.lastFrameMeta.textContent = st.last_frame_ts
+      ? `Updated at ${formatTime(st.last_frame_ts)} · ${hz} frames/s`
+      : "Waiting for telemetry data.";
 
-    // Test Simulator controls
+    // Test Simulator
     const mockRunning = Boolean(st.mock_running);
     state.mock_running = mockRunning;
-    el.mockToggleBtn.textContent = mockRunning ? "Stop simulator" : "Start simulator";
-    el.mockToggleBtn.classList.toggle("is-running", mockRunning);
+    setMockButton(mockRunning);
     el.mockModeHint.textContent = st.ws_connected
-      ? "Send sample telemetry through Windows Bridge."
-      : "Send sample telemetry to Home Assistant without Star Citizen running.";
+      ? "Sends sample telemetry through Windows Bridge."
+      : "Sends sample telemetry to Home Assistant without Star Citizen running.";
 
     if (
       st.mock_scenario &&
@@ -469,30 +545,39 @@
     const ship = (st && st.ship_summary) || extractShipSummary(tel, spawned);
     const pilot = (st && st.pilot_summary) || extractPilotSummary(tel, spawned);
 
-    if (ship && spawned) {
-      setChip(el.shipAvailPill, "ok", "ok", "Online");
-      el.shipSummaryBody.className = "";
+    updateHero(st, ship, pilot);
+
+    if (!spawned) {
+      el.idleTelemetryCard.hidden = false;
+      el.liveTelemetryWrap.hidden = true;
+      el.idleTelemetryBody.textContent = st && st.game_connected
+        ? "Ship and pilot data appear here once you enter the universe."
+        : "Start Star Citizen or run the Test Simulator to view ship and pilot data.";
+      return;
+    }
+
+    el.idleTelemetryCard.hidden = true;
+    el.liveTelemetryWrap.hidden = false;
+
+    // Active Ship card
+    const shipCard = el.shipSummaryBody.closest(".telemetry-card");
+    if (ship) {
+      if (shipCard) shipCard.hidden = false;
+      el.shipSubheading.textContent = ship.manufacturer || "Active vehicle";
+      if (ship.master_mode) {
+        el.shipModeChip.hidden = false;
+        el.shipModeChip.textContent = formatEnum(ship.master_mode);
+      } else {
+        el.shipModeChip.hidden = true;
+      }
       el.shipSummaryBody.textContent = "";
 
-      const hero = document.createElement("div");
-      hero.className = "hero-row";
-      const heroText = document.createElement("div");
-      const title = document.createElement("p");
-      title.className = "hero-title";
-      title.textContent = ship.name || ship.class_name || "Unknown ship";
-      const sub = document.createElement("p");
-      sub.className = "hero-sub";
-      sub.textContent = ship.manufacturer || "Manufacturer unknown";
-      heroText.appendChild(title);
-      heroText.appendChild(sub);
-      hero.appendChild(heroText);
-      if (ship.master_mode) {
-        const modeChip = document.createElement("span");
-        modeChip.className = "m3-chip chip-accent";
-        modeChip.textContent = formatEnum(ship.master_mode);
-        hero.appendChild(modeChip);
-      }
-      el.shipSummaryBody.appendChild(hero);
+      el.shipSummaryBody.appendChild(
+        createCalloutPair([
+          ["Speed", formatNumber(ship.speed, 1, "m/s")],
+          ["Altitude", ship.altitude !== null && ship.altitude !== undefined ? formatNumber(ship.altitude, 0, "m") : "In space"],
+        ])
+      );
 
       el.shipSummaryBody.appendChild(
         createMeterGrid([
@@ -505,29 +590,23 @@
 
       el.shipSummaryBody.appendChild(
         createMetricList([
-          ["Speed", formatNumber(ship.speed, 1, "m/s")],
-          ["Altitude", ship.altitude !== null && ship.altitude !== undefined ? formatNumber(ship.altitude, 0, "m") : "In space"],
           ["Quantum drive", ship.qt_state ? formatEnum(ship.qt_state) : "—"],
           ["Destination", ship.qt_destination || "—"],
           ["Landing gear", ship.gear ? formatEnum(ship.gear) : "—"],
           ["Lights", ship.lights_enabled === null || ship.lights_enabled === undefined ? "—" : ship.lights_enabled ? "On" : "Off"],
           ["Doors", ship.doors_open ? `${formatEnum(ship.doors_open)} · ${formatEnum(ship.doors_lock)}` : "—"],
+          ["Ship model", ship.name || ship.class_name || "—"],
         ])
       );
-    } else {
-      setChip(el.shipAvailPill, "neutral", "idle", spawned ? "On foot" : "Offline");
-      renderEmptyState(
-        el.shipSummaryBody,
-        "ship",
-        spawned
-          ? "The pilot is on foot. Board a ship to view ship data."
-          : "Board a ship in Star Citizen or start the Test Simulator to view ship data."
-      );
+    } else if (shipCard) {
+      shipCard.hidden = true;
     }
 
-    if (pilot && spawned) {
-      setChip(el.pilotAvailPill, "ok", "ok", formatEnum(pilot.locomotion || "Online"));
-      el.pilotSummaryBody.className = "";
+    // Pilot card
+    if (pilot) {
+      el.pilotSubheading.textContent = pilot.location_zone || formatEnum(pilot.crew_role);
+      el.pilotStateChip.hidden = false;
+      el.pilotStateChip.textContent = formatEnum(pilot.locomotion || "Online");
       el.pilotSummaryBody.textContent = "";
 
       el.pilotSummaryBody.appendChild(
@@ -544,7 +623,6 @@
           ["Activity", formatEnum(pilot.locomotion)],
           ["Role", formatEnum(pilot.crew_role)],
           ["Seat", pilot.seat_name || "None"],
-          ["Location", pilot.location_zone || "—"],
           ["CrimeStat", pilot.crime_stat !== null && pilot.crime_stat !== undefined ? pilot.crime_stat : "—"],
           ["Heart rate", formatNumber(pilot.heart_rate, 0, "bpm")],
           ["Body temp", formatNumber(pilot.body_temperature, 1, "°C")],
@@ -552,13 +630,6 @@
           ["Atmosphere", pilot.breathable_atmosphere === true ? "Breathable" : pilot.breathable_atmosphere === false ? "Unbreathable" : "—"],
           ["Outside temp", pilot.external_temperature !== null && pilot.external_temperature !== undefined ? formatNumber(pilot.external_temperature, 1, "°C") : "Vacuum"],
         ])
-      );
-    } else {
-      setChip(el.pilotAvailPill, "neutral", "idle", "Offline");
-      renderEmptyState(
-        el.pilotSummaryBody,
-        "pilot",
-        "Enter Star Citizen or start the Test Simulator to view pilot data."
       );
     }
   }
@@ -745,7 +816,7 @@
 
     if (entries.length === 0) {
       const empty = document.createElement("div");
-      empty.className = "empty-state";
+      empty.className = "idle-inline";
       empty.textContent = state.history.length === 0
         ? "No recent frames recorded yet."
         : `No frames matched "${state.searchQuery}".`;
@@ -773,10 +844,27 @@
       btn.appendChild(meta);
       btn.addEventListener("click", () => {
         state.selectedHistoryEntry = entry;
-        setActiveTab("normalized");
+        setActiveTab("normalized", false);
         announce(`Opened frame ${entry.frame_seq ?? ""}`);
       });
       el.historyList.appendChild(btn);
+    }
+  }
+
+  function setActiveView(viewName, moveFocus) {
+    state.activeView = viewName;
+    const isInspector = viewName === "inspector";
+    el.viewOverview.hidden = isInspector;
+    el.viewInspector.hidden = !isInspector;
+    for (const btn of el.viewTabs) {
+      const active = btn.dataset.view === viewName;
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+      btn.tabIndex = active ? 0 : -1;
+      if (active && moveFocus) btn.focus();
+    }
+    if (isInspector) {
+      fetchHistory();
+      renderInspector();
     }
   }
 
@@ -786,9 +874,7 @@
       const active = btn.dataset.tab === tabName;
       btn.setAttribute("aria-selected", active ? "true" : "false");
       btn.tabIndex = active ? 0 : -1;
-      if (active && moveFocus) {
-        btn.focus();
-      }
+      if (active && moveFocus) btn.focus();
     }
     renderInspector();
   }
@@ -821,7 +907,7 @@
         updatePausedUi();
       } else {
         state.telemetry = msg.telemetry;
-        if (state.selectedHistoryEntry === null) {
+        if (state.activeView === "inspector" && state.selectedHistoryEntry === null) {
           renderInspector();
         }
         renderSummaries(state.status, state.telemetry);
@@ -843,7 +929,7 @@
         const tel = await telRes.json();
         if (tel && Object.keys(tel).length > 0 && !state.paused) {
           state.telemetry = tel;
-          if (state.selectedHistoryEntry === null) {
+          if (state.activeView === "inspector" && state.selectedHistoryEntry === null) {
             renderInspector();
           }
           renderSummaries(state.status, state.telemetry);
@@ -862,7 +948,7 @@
         if (Array.isArray(data.frames)) {
           state.history = data.frames;
           el.historyCountLabel.textContent = String(state.history.length);
-          if (state.activeTab === "history") {
+          if (state.activeView === "inspector" && state.activeTab === "history") {
             renderInspector();
           }
         }
@@ -901,7 +987,7 @@
     socket.addEventListener("open", () => {
       state.wsConnected = true;
       state.wsRetryMs = 1000;
-      setChip(el.uiSocketBadge, "ok", "live", "Live updates");
+      setBadge(el.uiSocketBadge, "ok", "live", "Live updates");
       stopPolling();
     });
 
@@ -916,7 +1002,7 @@
 
     socket.addEventListener("close", () => {
       state.wsConnected = false;
-      setChip(el.uiSocketBadge, "warn", "idle", "Auto refresh");
+      setBadge(el.uiSocketBadge, "warn", "idle", "Auto refresh");
       startPolling();
       const delay = state.wsRetryMs;
       state.wsRetryMs = Math.min(15000, Math.round(state.wsRetryMs * 1.5));
@@ -927,6 +1013,47 @@
       socket.close();
     });
   }
+
+  function bindTabKeyboard(buttons, onSelect) {
+    for (let i = 0; i < buttons.length; i += 1) {
+      const btn = buttons[i];
+      btn.addEventListener("click", () => onSelect(btn, false));
+      btn.addEventListener("keydown", (event) => {
+        let targetIdx = null;
+        if (event.key === "ArrowRight") {
+          targetIdx = (i + 1) % buttons.length;
+        } else if (event.key === "ArrowLeft") {
+          targetIdx = (i - 1 + buttons.length) % buttons.length;
+        } else if (event.key === "Home") {
+          targetIdx = 0;
+        } else if (event.key === "End") {
+          targetIdx = buttons.length - 1;
+        }
+        if (targetIdx !== null) {
+          event.preventDefault();
+          onSelect(buttons[targetIdx], true);
+        }
+      });
+    }
+  }
+
+  bindTabKeyboard(el.viewTabs, (btn, focus) => {
+    setActiveView(btn.dataset.view, focus);
+  });
+
+  bindTabKeyboard(el.tabs, (btn, focus) => {
+    const tab = btn.dataset.tab;
+    if (tab === "history") {
+      fetchHistory();
+    } else {
+      state.selectedHistoryEntry = null;
+    }
+    setActiveTab(tab, focus);
+  });
+
+  el.openInspectorBtn.addEventListener("click", () => {
+    setActiveView("inspector", false);
+  });
 
   el.mockToggleBtn.addEventListener("click", async () => {
     if (state.mockBusy) return;
@@ -998,43 +1125,6 @@
       announce("Could not copy JSON.");
     }
   });
-
-  for (let i = 0; i < el.tabs.length; i += 1) {
-    const btn = el.tabs[i];
-    btn.addEventListener("click", () => {
-      const tab = btn.dataset.tab;
-      if (tab !== "history") {
-        state.selectedHistoryEntry = null;
-      } else {
-        fetchHistory();
-      }
-      setActiveTab(tab, false);
-    });
-
-    btn.addEventListener("keydown", (event) => {
-      let targetIdx = null;
-      if (event.key === "ArrowRight") {
-        targetIdx = (i + 1) % el.tabs.length;
-      } else if (event.key === "ArrowLeft") {
-        targetIdx = (i - 1 + el.tabs.length) % el.tabs.length;
-      } else if (event.key === "Home") {
-        targetIdx = 0;
-      } else if (event.key === "End") {
-        targetIdx = el.tabs.length - 1;
-      }
-      if (targetIdx !== null) {
-        event.preventDefault();
-        const nextBtn = el.tabs[targetIdx];
-        const nextTab = nextBtn.dataset.tab;
-        if (nextTab === "history") {
-          fetchHistory();
-        } else {
-          state.selectedHistoryEntry = null;
-        }
-        setActiveTab(nextTab, true);
-      }
-    });
-  }
 
   syncHomeAssistantTheme();
   pollFallback();

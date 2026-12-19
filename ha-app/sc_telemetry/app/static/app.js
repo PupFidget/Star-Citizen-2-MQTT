@@ -130,9 +130,11 @@
     }, 30);
   }
 
-  function makeIcon(iconKey) {
+  function makeIcon(iconKey, size = 16) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "icon");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
     svg.setAttribute("viewBox", "0 0 24 24");
     svg.setAttribute("aria-hidden", "true");
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -313,7 +315,7 @@
   function renderEmptyState(container, iconKey, message) {
     container.className = "empty-state";
     container.textContent = "";
-    container.appendChild(makeIcon(iconKey));
+    container.appendChild(makeIcon(iconKey, 20));
     const p = document.createElement("span");
     p.textContent = message;
     container.appendChild(p);

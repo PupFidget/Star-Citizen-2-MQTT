@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.2] - 2026-12-19
+
+### Fixed
+
+- Added version query strings (`?v=<app_version>`) to Ingress `./static/styles.css` and `./static/app.js` references and set `Cache-Control: no-cache, must-revalidate` on `/static/` responses so browsers do not pair old cached CSS with updated HTML/JS after an app upgrade.
+- Added explicit intrinsic `width` and `height` attributes to all inline `<svg>` icons in the Ingress Web UI so icons remain properly sized under any load or cache condition.
+
 ## [2.0.1] - 2026-12-19
 
 ### Changed
@@ -177,6 +184,7 @@
 - **Windows 11 Desktop App & Per-User Installer (`windows-app/`, `windows-installer/`):** `.NET 9` Fluent UI + System Tray configuration app, 256-bit CSPRNG Bearer Token generator with DPAPI encryption, atomic `USER.cfg` editor, PyInstaller `--onedir` (`upx=False`) bundled worker, and WiX per-user `.msi` installer.
 - **Dashboards, Tests & CI (`dashboards/`, `tests/`, `.github/workflows/release.yml`):** Material Symbols and pure-native Lovelace Sections dashboards, Dockerized end-to-end integration tests, `pip-audit` and NuGet vulnerability audits, `.gitignore` hardening, and automated GitHub Releases.
 
+[2.0.2]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v2.0.0...main
 [2.0.1]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v2.0.0...main
 [2.0.0]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.4...v2.0.0
 [1.1.4]: https://github.com/PupFidget/Star-Citizen-2-MQTT/compare/v1.1.3...v1.1.4

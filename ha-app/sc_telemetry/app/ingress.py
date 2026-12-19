@@ -123,7 +123,17 @@ class IngressServer:
         self._pending_history_entry: dict[str, Any] | None = None
         self._broadcast_task: asyncio.Task[None] | None = None
 
-        self._app = web.Application()
+        @web.middleware
+        async def _static_cache_middleware(
+            request: web.Request,
+            handler: Any,
+        ) -> web.StreamResponse:
+            response = await handler(request)
+            if request.path.startswith("/static/"):
+                response.headers.setdefault("Cache-Control", "no-cache, must-revalidate")
+            return response
+
+        self._app = web.Application(middlewares=[_static_cache_middleware])
         self._app.router.add_get("/", self._handle_index)
         self._app.router.add_get("/api/status", self._handle_status)
         self._app.router.add_get("/api/telemetry", self._handle_telemetry)
@@ -286,6 +296,9 @@ class IngressServer:
     async def _handle_index(self, request: web.Request) -> web.Response:
         index_path = STATIC_DIR / "index.html"
         html = index_path.read_text(encoding="utf-8")
+        version_q = html_lib.escape(str(self._config.app_version), quote=True)
+        html = html.replace('href="./static/styles.css"', f'href="./static/styles.css?v={version_q}"', 1)
+        html = html.replace('src="./static/app.js"', f'src="./static/app.js?v={version_q}"', 1)
         ingress_path = request.headers.get("X-Ingress-Path", "").strip().replace("\r", "").replace("\n", "")
         if ingress_path:
             normalized = "/" + ingress_path.strip("/") + "/"
